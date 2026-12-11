@@ -1,0 +1,6 @@
+{
+  "name": "HIMEX Swap",
+  "description": "Permissionless Decentralized Cryptocurrency Exchange (DEX) on HIMEX Smart Chain with AMM Swaps, Cross-Chain Bridge, Liquidity Pools, and Automated Listing Fee Collection.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
