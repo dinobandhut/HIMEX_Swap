@@ -7,7 +7,7 @@ interface IERC20Minimal {
     function balanceOf(address account) external view returns (uint256);
 }
 
-contract TataSwapPool {
+contract HimexSwapPool {
     address public immutable factory;
     address public immutable token0;
     address public immutable token1;
@@ -22,7 +22,7 @@ contract TataSwapPool {
 
     uint256 private _locked = 1;
     modifier nonReentrant() {
-        require(_locked == 1, "TataSwap: reentrant call");
+        require(_locked == 1, "HimexSwap: reentrant call");
         _locked = 2;
         _;
         _locked = 1;
@@ -62,14 +62,14 @@ contract TataSwapPool {
 
         if (totalSupply == 0) {
             liquidity = sqrt(amount0 * amount1);
-            require(liquidity > 1000, "TataSwap: minimum liquidity not met");
+            require(liquidity > 1000, "HimexSwap: minimum liquidity not met");
         } else {
             uint256 l0 = (amount0 * totalSupply) / _reserve0;
             uint256 l1 = (amount1 * totalSupply) / _reserve1;
             liquidity = l0 < l1 ? l0 : l1;
         }
 
-        require(liquidity > 0, "TataSwap: insufficient liquidity minted");
+        require(liquidity > 0, "HimexSwap: insufficient liquidity minted");
         balanceOf[to] += liquidity;
         totalSupply += liquidity;
 
@@ -79,45 +79,45 @@ contract TataSwapPool {
 
     function burn(address to) external nonReentrant returns (uint256 amount0, uint256 amount1) {
         uint256 liquidity = balanceOf[address(this)];
-        require(liquidity > 0 && totalSupply > 0, "TataSwap: insufficient liquidity burned");
+        require(liquidity > 0 && totalSupply > 0, "HimexSwap: insufficient liquidity burned");
         uint256 balance0 = IERC20Minimal(token0).balanceOf(address(this));
         uint256 balance1 = IERC20Minimal(token1).balanceOf(address(this));
 
         amount0 = (liquidity * balance0) / totalSupply;
         amount1 = (liquidity * balance1) / totalSupply;
-        require(amount0 > 0 && amount1 > 0, "TataSwap: insufficient liquidity burned");
+        require(amount0 > 0 && amount1 > 0, "HimexSwap: insufficient liquidity burned");
 
         balanceOf[address(this)] -= liquidity;
         totalSupply -= liquidity;
 
-        require(IERC20Minimal(token0).transfer(to, amount0), "TataSwap: transfer 0 failed");
-        require(IERC20Minimal(token1).transfer(to, amount1), "TataSwap: transfer 1 failed");
+        require(IERC20Minimal(token0).transfer(to, amount0), "HimexSwap: transfer 0 failed");
+        require(IERC20Minimal(token1).transfer(to, amount1), "HimexSwap: transfer 1 failed");
 
         _update(IERC20Minimal(token0).balanceOf(address(this)), IERC20Minimal(token1).balanceOf(address(this)));
         emit Burn(msg.sender, amount0, amount1, to);
     }
 
     function swap(uint256 amount0Out, uint256 amount1Out, address to) external nonReentrant {
-        require(amount0Out > 0 || amount1Out > 0, "TataSwap: insufficient output");
+        require(amount0Out > 0 || amount1Out > 0, "HimexSwap: insufficient output");
         (uint112 _reserve0, uint112 _reserve1,) = getReserves();
-        require(amount0Out < _reserve0 && amount1Out < _reserve1, "TataSwap: insufficient reserve");
+        require(amount0Out < _reserve0 && amount1Out < _reserve1, "HimexSwap: insufficient reserve");
 
-        if (amount0Out > 0) require(IERC20Minimal(token0).transfer(to, amount0Out), "TataSwap: transfer 0 failed");
-        if (amount1Out > 0) require(IERC20Minimal(token1).transfer(to, amount1Out), "TataSwap: transfer 1 failed");
+        if (amount0Out > 0) require(IERC20Minimal(token0).transfer(to, amount0Out), "HimexSwap: transfer 0 failed");
+        if (amount1Out > 0) require(IERC20Minimal(token1).transfer(to, amount1Out), "HimexSwap: transfer 1 failed");
 
         uint256 balance0 = IERC20Minimal(token0).balanceOf(address(this));
         uint256 balance1 = IERC20Minimal(token1).balanceOf(address(this));
 
         uint256 amount0In = balance0 > _reserve0 - amount0Out ? balance0 - (_reserve0 - amount0Out) : 0;
         uint256 amount1In = balance1 > _reserve1 - amount1Out ? balance1 - (_reserve1 - amount1Out) : 0;
-        require(amount0In > 0 || amount1In > 0, "TataSwap: insufficient input");
+        require(amount0In > 0 || amount1In > 0, "HimexSwap: insufficient input");
 
         // Verify constant product formula with fee tier deduction
         uint256 balance0Adjusted = (balance0 * 1000000) - (amount0In * uint256(feeTier));
         uint256 balance1Adjusted = (balance1 * 1000000) - (amount1In * uint256(feeTier));
         require(
             balance0Adjusted * balance1Adjusted >= uint256(_reserve0) * uint256(_reserve1) * (1000000**2),
-            "TataSwap: K value invariant violated"
+            "HimexSwap: K value invariant violated"
         );
 
         _update(balance0, balance1);
@@ -125,7 +125,7 @@ contract TataSwapPool {
     }
 
     function _update(uint256 balance0, uint256 balance1) private {
-        require(balance0 <= type(uint112).max && balance1 <= type(uint112).max, "TataSwap: OVERFLOW");
+        require(balance0 <= type(uint112).max && balance1 <= type(uint112).max, "HimexSwap: OVERFLOW");
         reserve0 = uint112(balance0);
         reserve1 = uint112(balance1);
         blockTimestampLast = uint32(block.timestamp % 2**32);

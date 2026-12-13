@@ -25,13 +25,13 @@ const OFFICIAL_OWNER_WALLET = (
 ).toLowerCase();
 const LISTING_FEE_USDT = parseFloat(process.env.LISTING_FEE_USDT || '5.0');
 const TATASWAP_FACTORY_ADDRESS = (
-  process.env.TATASWAP_FACTORY_ADDRESS || '0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb'
+  process.env.HIMEXSWAP_FACTORY_ADDRESS || process.env.TATASWAP_FACTORY_ADDRESS || '0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb'
 ).trim();
 const TATASWAP_POOL_ADDRESS = (
-  process.env.TATASWAP_POOL_ADDRESS || '0xf0aefa9407a0181390653d99f4a7b9d489884028'
+  process.env.HIMEXSWAP_POOL_ADDRESS || process.env.TATASWAP_POOL_ADDRESS || '0xf0aefa9407a0181390653d99f4a7b9d489884028'
 ).trim();
 const TATASWAP_ROUTER_ADDRESS = (
-  process.env.TATASWAP_ROUTER_ADDRESS || '0xaFdE735CA2943a7F6Bd46bf751332C5Ef508B381'
+  process.env.HIMEXSWAP_ROUTER_ADDRESS || process.env.TATASWAP_ROUTER_ADDRESS || '0xaFdE735CA2943a7F6Bd46bf751332C5Ef508B381'
 ).trim();
 const WHMX_ADDRESS = (
   process.env.WHMX_ADDRESS || process.env.WTATA_ADDRESS || ''
@@ -263,7 +263,7 @@ app.get('/api/config', (req, res) => {
       router: TATASWAP_ROUTER_ADDRESS,
       whmx: WHMX_ADDRESS,
       wtata: WHMX_ADDRESS,
-      listingFee: (process.env.TATASWAP_LISTING_FEE_ADDRESS || '').trim(),
+      listingFee: (process.env.HIMEXSWAP_LISTING_FEE_ADDRESS || process.env.TATASWAP_LISTING_FEE_ADDRESS || '').trim(),
     },
     bridge: {
       feeBps: BRIDGE_FEE_BPS,
@@ -931,7 +931,7 @@ const BRIDGE_CHAINS = {
     tokens: {
       HMX: { address: null, isNative: true, decimals: 18 },
       WHMX: { address: WHMX_ADDRESS || OFFICIAL_HMX_TOKEN_ADDRESS, isNative: false, decimals: 18 },
-      USDT: { address: '0x5F6268a974077a4F3A4c082Edc8822fb0557b473', isNative: false, decimals: 18 },
+      USDT: { address: OFFICIAL_USDT_TOKEN_ADDRESS, isNative: false, decimals: 18 },
     },
   },
   bsc_mainnet: {

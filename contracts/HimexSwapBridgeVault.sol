@@ -8,12 +8,12 @@ interface IERC20Bridge {
 }
 
 /**
- * @title TataSwapBridgeVault
- * @notice Cross-Chain Lock & Release Bridge Vault for TataSwap Multi-Chain DEX.
- * Supports locking native gas tokens (TATA, BNB, ETH, POL, CORE) and ERC-20/BEP-20 tokens
+ * @title HimexSwapBridgeVault
+ * @notice Cross-Chain Lock & Release Bridge Vault for HIMEX Swap Multi-Chain DEX.
+ * Supports locking native gas tokens (HMX, BNB, ETH, POL, CORE) and ERC-20/BEP-20 tokens
  * on source chains, plus replay-protected relayer/owner release on destination chains.
  */
-contract TataSwapBridgeVault {
+contract HimexSwapBridgeVault {
     address public owner;
     address public relayer;
     address public feeReceiver;
@@ -25,24 +25,24 @@ contract TataSwapBridgeVault {
 
     uint256 private _locked = 1;
     modifier nonReentrant() {
-        require(_locked == 1, "TataSwapBridge: reentrant call");
+        require(_locked == 1, "HimexBridge: reentrant call");
         _locked = 2;
         _;
         _locked = 1;
     }
 
     modifier onlyOwner() {
-        require(msg.sender == owner, "TataSwapBridge: caller is not owner");
+        require(msg.sender == owner, "HimexBridge: caller is not owner");
         _;
     }
 
     modifier onlyRelayerOrOwner() {
-        require(msg.sender == owner || msg.sender == relayer, "TataSwapBridge: unauthorized relayer");
+        require(msg.sender == owner || msg.sender == relayer, "HimexBridge: unauthorized relayer");
         _;
     }
 
     modifier whenNotPaused() {
-        require(!isPaused, "TataSwapBridge: paused");
+        require(!isPaused, "HimexBridge: paused");
         _;
     }
 
@@ -73,8 +73,8 @@ contract TataSwapBridgeVault {
     event BridgePaused(bool paused);
 
     constructor(address _feeReceiver, address _relayer, uint256 _bridgeFeeBps) {
-        require(_feeReceiver != address(0), "TataSwapBridge: zero feeReceiver");
-        require(_bridgeFeeBps <= 500, "TataSwapBridge: fee too high");
+        require(_feeReceiver != address(0), "HimexBridge: zero feeReceiver");
+        require(_bridgeFeeBps <= 500, "HimexBridge: fee too high");
         owner = msg.sender;
         feeReceiver = _feeReceiver;
         relayer = _relayer == address(0) ? msg.sender : _relayer;
@@ -88,16 +88,16 @@ contract TataSwapBridgeVault {
         address recipient,
         string calldata destSymbol
     ) external payable nonReentrant whenNotPaused returns (bytes32 depositId) {
-        require(msg.value > 0, "TataSwapBridge: zero amount");
-        require(recipient != address(0), "TataSwapBridge: zero recipient");
-        require(destChainId != block.chainid, "TataSwapBridge: same chain");
+        require(msg.value > 0, "HimexBridge: zero amount");
+        require(recipient != address(0), "HimexBridge: zero recipient");
+        require(destChainId != block.chainid, "HimexBridge: same chain");
 
         uint256 feeAmount = msg.sender == owner ? 0 : (msg.value * bridgeFeeBps) / 10000;
         uint256 netAmount = msg.value - feeAmount;
 
         if (feeAmount > 0) {
             (bool feeSent, ) = payable(feeReceiver).call{value: feeAmount}("");
-            require(feeSent, "TataSwapBridge: fee transfer failed");
+            require(feeSent, "HimexBridge: fee transfer failed");
         }
 
         depositNonce += 1;
@@ -126,18 +126,18 @@ contract TataSwapBridgeVault {
         address recipient,
         string calldata destSymbol
     ) external nonReentrant whenNotPaused returns (bytes32 depositId) {
-        require(token != address(0), "TataSwapBridge: zero token");
-        require(amount > 0, "TataSwapBridge: zero amount");
-        require(recipient != address(0), "TataSwapBridge: zero recipient");
-        require(destChainId != block.chainid, "TataSwapBridge: same chain");
+        require(token != address(0), "HimexBridge: zero token");
+        require(amount > 0, "HimexBridge: zero amount");
+        require(recipient != address(0), "HimexBridge: zero recipient");
+        require(destChainId != block.chainid, "HimexBridge: same chain");
 
-        require(IERC20Bridge(token).transferFrom(msg.sender, address(this), amount), "TataSwapBridge: transferFrom failed");
+        require(IERC20Bridge(token).transferFrom(msg.sender, address(this), amount), "HimexBridge: transferFrom failed");
 
         uint256 feeAmount = msg.sender == owner ? 0 : (amount * bridgeFeeBps) / 10000;
         uint256 netAmount = amount - feeAmount;
 
         if (feeAmount > 0) {
-            require(IERC20Bridge(token).transfer(feeReceiver, feeAmount), "TataSwapBridge: fee transfer failed");
+            require(IERC20Bridge(token).transfer(feeReceiver, feeAmount), "HimexBridge: fee transfer failed");
         }
 
         depositNonce += 1;
@@ -164,13 +164,13 @@ contract TataSwapBridgeVault {
         address payable recipient,
         uint256 amount
     ) external nonReentrant onlyRelayerOrOwner {
-        require(!processedDeposits[depositId], "TataSwapBridge: already processed");
-        require(recipient != address(0), "TataSwapBridge: zero recipient");
-        require(address(this).balance >= amount, "TataSwapBridge: insufficient native liquidity");
+        require(!processedDeposits[depositId], "HimexBridge: already processed");
+        require(recipient != address(0), "HimexBridge: zero recipient");
+        require(address(this).balance >= amount, "HimexBridge: insufficient native liquidity");
 
         processedDeposits[depositId] = true;
         (bool sent, ) = recipient.call{value: amount}("");
-        require(sent, "TataSwapBridge: native release failed");
+        require(sent, "HimexBridge: native release failed");
 
         emit BridgeReleased(depositId, recipient, address(0), amount, block.timestamp);
     }
@@ -181,30 +181,30 @@ contract TataSwapBridgeVault {
         address recipient,
         uint256 amount
     ) external nonReentrant onlyRelayerOrOwner {
-        require(!processedDeposits[depositId], "TataSwapBridge: already processed");
-        require(token != address(0) && recipient != address(0), "TataSwapBridge: invalid args");
-        require(IERC20Bridge(token).balanceOf(address(this)) >= amount, "TataSwapBridge: insufficient token liquidity");
+        require(!processedDeposits[depositId], "HimexBridge: already processed");
+        require(token != address(0) && recipient != address(0), "HimexBridge: invalid args");
+        require(IERC20Bridge(token).balanceOf(address(this)) >= amount, "HimexBridge: insufficient token liquidity");
 
         processedDeposits[depositId] = true;
-        require(IERC20Bridge(token).transfer(recipient, amount), "TataSwapBridge: token release failed");
+        require(IERC20Bridge(token).transfer(recipient, amount), "HimexBridge: token release failed");
 
         emit BridgeReleased(depositId, recipient, token, amount, block.timestamp);
     }
 
     function setRelayer(address _relayer) external onlyOwner {
-        require(_relayer != address(0), "TataSwapBridge: zero relayer");
+        require(_relayer != address(0), "HimexBridge: zero relayer");
         emit RelayerUpdated(relayer, _relayer);
         relayer = _relayer;
     }
 
     function setFeeReceiver(address _feeReceiver) external onlyOwner {
-        require(_feeReceiver != address(0), "TataSwapBridge: zero feeReceiver");
+        require(_feeReceiver != address(0), "HimexBridge: zero feeReceiver");
         emit FeeReceiverUpdated(feeReceiver, _feeReceiver);
         feeReceiver = _feeReceiver;
     }
 
     function setBridgeFeeBps(uint256 _bps) external onlyOwner {
-        require(_bps <= 500, "TataSwapBridge: fee too high");
+        require(_bps <= 500, "HimexBridge: fee too high");
         emit BridgeFeeUpdated(bridgeFeeBps, _bps);
         bridgeFeeBps = _bps;
     }

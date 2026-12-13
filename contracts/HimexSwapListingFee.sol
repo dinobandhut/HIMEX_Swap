@@ -14,15 +14,15 @@ interface IERC20 {
 }
 
 /**
- * @title TataSwapListingFee
- * @notice Permissionless On-Chain Token Listing Fee Collection System.
+ * @title HimexSwapListingFee
+ * @notice Permissionless On-Chain Token Listing Fee Collection System for HIMEX Swap.
  * Every user listing a token must pay the configured listing fee (5 USDT).
  * The listing fee is automatically transferred directly to the DEX owner's configured wallet.
  */
-contract TataSwapListingFee {
+contract HimexSwapListingFee {
     address public owner;
     address public feeReceiver;
-    address public paymentToken; // e.g. USDT on BSC
+    address public paymentToken; // e.g. USDT on HIMEX Smart Chain
     uint256 public listingFeeAmount; // e.g. 5 * 10^18 (5 USDT)
     bool public isPaused;
 
@@ -60,17 +60,17 @@ contract TataSwapListingFee {
     event FeeExemptionUpdated(address indexed account, bool isExempt);
 
     modifier onlyOwner() {
-        require(msg.sender == owner, "TataSwap: caller is not the owner");
+        require(msg.sender == owner, "HimexSwap: caller is not the owner");
         _;
     }
 
     modifier whenNotPaused() {
-        require(!isPaused, "TataSwap: listing contract is paused");
+        require(!isPaused, "HimexSwap: listing contract is paused");
         _;
     }
 
     modifier nonReentrant() {
-        require(_locked == 1, "TataSwap: reentrancy guard triggered");
+        require(_locked == 1, "HimexSwap: reentrancy guard triggered");
         _locked = 2;
         _;
         _locked = 1;
@@ -82,7 +82,7 @@ contract TataSwapListingFee {
         address _paymentToken,
         uint256 _initialFeeAmount
     ) {
-        require(_initialFeeReceiver != address(0), "TataSwap: invalid fee receiver");
+        require(_initialFeeReceiver != address(0), "HimexSwap: invalid fee receiver");
         owner = msg.sender;
         // Default official fee receiver: 0x3f48248FFE235a5205d1D781fB6c852c71fc1556
         feeReceiver = _initialFeeReceiver;
@@ -112,8 +112,8 @@ contract TataSwapListingFee {
         string calldata _symbol,
         uint8 _decimals
     ) external nonReentrant whenNotPaused {
-        require(_tokenAddress != address(0), "TataSwap: invalid token address");
-        require(!isTokenListed[_tokenAddress], "TataSwap: token already listed");
+        require(_tokenAddress != address(0), "HimexSwap: invalid token address");
+        require(!isTokenListed[_tokenAddress], "HimexSwap: token already listed");
 
         bool exempt = isFeeExempt(msg.sender);
         uint256 effectiveFee = exempt ? 0 : listingFeeAmount;
@@ -128,7 +128,7 @@ contract TataSwapListingFee {
                     effectiveFee
                 )
             );
-            require(ok && (ret.length == 0 || abi.decode(ret, (bool))), "TataSwap: listing fee transfer failed");
+            require(ok && (ret.length == 0 || abi.decode(ret, (bool))), "HimexSwap: listing fee transfer failed");
         }
 
         // Register token
@@ -161,7 +161,7 @@ contract TataSwapListingFee {
      * @notice Owner function to update fee exemption for a wallet.
      */
     function setFeeExempt(address _account, bool _exempt) external onlyOwner {
-        require(_account != address(0), "TataSwap: invalid account");
+        require(_account != address(0), "HimexSwap: invalid account");
         feeExemptWallets[_account] = _exempt;
         emit FeeExemptionUpdated(_account, _exempt);
     }
@@ -178,7 +178,7 @@ contract TataSwapListingFee {
      * @notice Owner function to update the fee receiving wallet address.
      */
     function setFeeReceiver(address _newReceiver) external onlyOwner {
-        require(_newReceiver != address(0), "TataSwap: invalid receiver");
+        require(_newReceiver != address(0), "HimexSwap: invalid receiver");
         emit FeeReceiverUpdated(feeReceiver, _newReceiver);
         feeReceiver = _newReceiver;
         feeExemptWallets[_newReceiver] = true;
@@ -188,7 +188,7 @@ contract TataSwapListingFee {
      * @notice Owner function to update the payment token (e.g. USDT).
      */
     function setPaymentToken(address _newToken) external onlyOwner {
-        require(_newToken != address(0), "TataSwap: invalid payment token");
+        require(_newToken != address(0), "HimexSwap: invalid payment token");
         emit PaymentTokenUpdated(paymentToken, _newToken);
         paymentToken = _newToken;
     }
@@ -205,7 +205,7 @@ contract TataSwapListingFee {
      * @notice Manage token verification label.
      */
     function setTokenVerification(address _tokenAddress, bool _isVerified) external onlyOwner {
-        require(isTokenListed[_tokenAddress], "TataSwap: token not listed");
+        require(isTokenListed[_tokenAddress], "HimexSwap: token not listed");
         tokenListings[_tokenAddress].isVerified = _isVerified;
         emit TokenVerificationStatusUpdated(_tokenAddress, _isVerified);
     }

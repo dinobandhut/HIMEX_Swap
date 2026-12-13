@@ -2,11 +2,11 @@
 pragma solidity ^0.8.20;
 
 /**
- * @title TataSwapFeeManager
- * @notice Protocol fee configuration and treasury distribution.
+ * @title HimexSwapFeeManager
+ * @notice Protocol fee configuration and treasury distribution for HIMEX Swap.
  * Transparent swap fee rules: 0.25% total fee (0.20% to Liquidity Providers, 0.05% to Protocol Treasury).
  */
-contract TataSwapFeeManager {
+contract HimexSwapFeeManager {
     address public owner;
     address public protocolFeeTreasury;
     uint24 public defaultSwapFee; // in hundredths of a pip (e.g. 2500 = 0.25%)
@@ -17,12 +17,12 @@ contract TataSwapFeeManager {
     event ProtocolFeeCollected(address indexed token, address indexed recipient, uint256 amount);
 
     modifier onlyOwner() {
-        require(msg.sender == owner, "TataSwap: caller is not owner");
+        require(msg.sender == owner, "HimexSwap: caller is not owner");
         _;
     }
 
     constructor(address _initialTreasury) {
-        require(_initialTreasury != address(0), "TataSwap: invalid treasury");
+        require(_initialTreasury != address(0), "HimexSwap: invalid treasury");
         owner = msg.sender;
         // Default official treasury / fee receiver: 0x3f48248FFE235a5205d1D781fB6c852c71fc1556
         protocolFeeTreasury = _initialTreasury;
@@ -31,13 +31,13 @@ contract TataSwapFeeManager {
     }
 
     function setProtocolTreasury(address _newTreasury) external onlyOwner {
-        require(_newTreasury != address(0), "TataSwap: invalid address");
+        require(_newTreasury != address(0), "HimexSwap: invalid address");
         emit ProtocolTreasuryUpdated(protocolFeeTreasury, _newTreasury);
         protocolFeeTreasury = _newTreasury;
     }
 
     function setSwapFee(uint24 _newFee) external onlyOwner {
-        require(_newFee <= 10000, "TataSwap: fee exceeds 1%");
+        require(_newFee <= 10000, "HimexSwap: fee exceeds 1%");
         emit SwapFeeUpdated(defaultSwapFee, _newFee);
         defaultSwapFee = _newFee;
     }

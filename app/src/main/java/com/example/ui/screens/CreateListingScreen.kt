@@ -354,7 +354,7 @@ fun CreateListingScreen(
                         }
 
                         Text(
-                            text = "Smart Contract: TataSwapListingFee.sol (Non-custodial reentrancy guarded)",
+                            text = "Smart Contract: HimexSwapListingFee.sol (Non-custodial reentrancy guarded)",
                             style = MaterialTheme.typography.labelSmall,
                             color = CryptoGreen,
                             fontSize = 10.sp

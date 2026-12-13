@@ -323,7 +323,7 @@ fun AdminDashboardScreen(
                     }
 
                     Text(
-                        text = "Notice: All automated permissionless listing fees are sent directly to this address via smart contract event TataSwapListingFee.TokenListed.",
+                        text = "Notice: All automated permissionless listing fees are sent directly to this address via smart contract event HimexSwapListingFee.TokenListed.",
                         style = MaterialTheme.typography.labelSmall,
                         color = TextSecondary
                     )
@@ -445,7 +445,7 @@ fun AdminDashboardScreen(
                             onClick = { clipboardManager.setText(AnnotatedString(stats.officialBridgeVaultAddress)) },
                             modifier = Modifier.minimumInteractiveComponentSize()
                         ) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy TataSwapBridgeVault Address", tint = BnbGold, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy HimexSwapBridgeVault Address", tint = BnbGold, modifier = Modifier.size(18.dp))
                         }
                     }
                 }

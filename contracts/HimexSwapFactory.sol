@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import "./TataSwapPool.sol";
+import "./HimexSwapPool.sol";
 
-contract TataSwapFactory {
+contract HimexSwapFactory {
     address public owner;
     address public feeReceiver;
-    
+
     mapping(address => mapping(address => mapping(uint24 => address))) public getPool;
     address[] public allPools;
 
@@ -19,7 +19,7 @@ contract TataSwapFactory {
     );
 
     constructor(address _feeReceiver) {
-        require(_feeReceiver != address(0), "TataSwap: ZERO_ADDRESS");
+        require(_feeReceiver != address(0), "HimexSwap: ZERO_ADDRESS");
         owner = msg.sender;
         feeReceiver = _feeReceiver;
     }
@@ -29,13 +29,13 @@ contract TataSwapFactory {
         address tokenB,
         uint24 feeTier
     ) external returns (address pool) {
-        require(tokenA != tokenB, "TataSwap: IDENTICAL_ADDRESSES");
-        require(feeTier > 0 && feeTier <= 100000, "TataSwap: INVALID_FEE");
+        require(tokenA != tokenB, "HimexSwap: IDENTICAL_ADDRESSES");
+        require(feeTier > 0 && feeTier <= 100000, "HimexSwap: INVALID_FEE");
         (address token0, address token1) = tokenA < tokenB ? (tokenA, tokenB) : (tokenB, tokenA);
-        require(token0 != address(0), "TataSwap: ZERO_ADDRESS");
-        require(getPool[token0][token1][feeTier] == address(0), "TataSwap: POOL_EXISTS");
+        require(token0 != address(0), "HimexSwap: ZERO_ADDRESS");
+        require(getPool[token0][token1][feeTier] == address(0), "HimexSwap: POOL_EXISTS");
 
-        pool = address(new TataSwapPool(token0, token1, feeTier));
+        pool = address(new HimexSwapPool(token0, token1, feeTier));
         getPool[token0][token1][feeTier] = pool;
         getPool[token1][token0][feeTier] = pool; // populate mapping in the reverse direction
         allPools.push(pool);
