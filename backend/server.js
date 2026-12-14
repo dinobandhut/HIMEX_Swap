@@ -25,25 +25,31 @@ const OFFICIAL_OWNER_WALLET = (
 ).toLowerCase();
 const LISTING_FEE_USDT = parseFloat(process.env.LISTING_FEE_USDT || '5.0');
 const TATASWAP_FACTORY_ADDRESS = (
-  process.env.HIMEXSWAP_FACTORY_ADDRESS || process.env.TATASWAP_FACTORY_ADDRESS || '0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb'
+  process.env.HIMEXSWAP_FACTORY_ADDRESS || process.env.TATASWAP_FACTORY_ADDRESS || '0xf3E14630FD3E2D710091518ebDca57173e054984'
 ).trim();
 const TATASWAP_POOL_ADDRESS = (
-  process.env.HIMEXSWAP_POOL_ADDRESS || process.env.TATASWAP_POOL_ADDRESS || '0xf0aefa9407a0181390653d99f4a7b9d489884028'
+  process.env.HIMEXSWAP_POOL_ADDRESS || process.env.TATASWAP_POOL_ADDRESS || '0x511351296219cdE1CF143eEc5f5800B0bA193BCE'
 ).trim();
 const TATASWAP_ROUTER_ADDRESS = (
-  process.env.HIMEXSWAP_ROUTER_ADDRESS || process.env.TATASWAP_ROUTER_ADDRESS || '0xaFdE735CA2943a7F6Bd46bf751332C5Ef508B381'
+  process.env.HIMEXSWAP_ROUTER_ADDRESS || process.env.TATASWAP_ROUTER_ADDRESS || '0x5A6d48dEa74a24C2673Db1A03D5a14524990b056'
 ).trim();
 const WHMX_ADDRESS = (
-  process.env.WHMX_ADDRESS || process.env.WTATA_ADDRESS || ''
+  process.env.WHMX_ADDRESS || process.env.WTATA_ADDRESS || '0xE5af504d76F0633f1aad461007BD97C3DF234549'
 ).trim();
 const OFFICIAL_BRIDGE_VAULT_HIMEX = (
-  process.env.BRIDGE_VAULT_HIMEX || process.env.BRIDGE_VAULT_TATASERVICE || '0x31DBD60C8f613CB888cb5BD1D2f616b5a77dEF48'
+  process.env.BRIDGE_VAULT_HIMEX || process.env.BRIDGE_VAULT_TATASERVICE || '0x4F17341560736050a036384c1D929026f44D5209'
 ).trim();
 const OFFICIAL_HMX_TOKEN_ADDRESS = (
-  process.env.HMX_TOKEN_ADDRESS || process.env.TATASWAP_TOKEN_ADDRESS || '0xBF0289e51D70c850053580904Fd49eC933C86E25'
+  process.env.HMX_TOKEN_ADDRESS || process.env.TATASWAP_TOKEN_ADDRESS || '0x3F6208Bf4649cD73FeC075c6e8d2DE0085f93A5e'
 ).trim();
 const OFFICIAL_USDT_TOKEN_ADDRESS = (
-  process.env.USDT_ADDRESS || '0x5F6268a974077a4F3A4c082Edc8822fb0557b473'
+  process.env.USDT_ADDRESS || '0xD12d504A354B19EF4ED51F1af7B3D4cba9B13438'
+).trim();
+const OFFICIAL_LISTING_FEE_ADDRESS = (
+  process.env.HIMEXSWAP_LISTING_FEE_ADDRESS || process.env.TATASWAP_LISTING_FEE_ADDRESS || '0x1745C4791C3cDe6a4573CDAb4f96DB0395fcB1Cf'
+).trim();
+const OFFICIAL_FEE_MANAGER_ADDRESS = (
+  process.env.HIMEXSWAP_FEE_MANAGER_ADDRESS || '0x0c195247697eaD9F1a4c4F523c1806FEAde19101'
 ).trim();
 
 function isOwnerWallet(addr) {
@@ -263,7 +269,10 @@ app.get('/api/config', (req, res) => {
       router: TATASWAP_ROUTER_ADDRESS,
       whmx: WHMX_ADDRESS,
       wtata: WHMX_ADDRESS,
-      listingFee: (process.env.HIMEXSWAP_LISTING_FEE_ADDRESS || process.env.TATASWAP_LISTING_FEE_ADDRESS || '').trim(),
+      listingFee: OFFICIAL_LISTING_FEE_ADDRESS,
+      feeManager: OFFICIAL_FEE_MANAGER_ADDRESS,
+      usdt: OFFICIAL_USDT_TOKEN_ADDRESS,
+      hmxToken: OFFICIAL_HMX_TOKEN_ADDRESS,
     },
     bridge: {
       feeBps: BRIDGE_FEE_BPS,
@@ -930,7 +939,7 @@ const BRIDGE_CHAINS = {
     logoUrl: HIMEX_CHAIN_META.logoUrl,
     tokens: {
       HMX: { address: null, isNative: true, decimals: 18 },
-      WHMX: { address: WHMX_ADDRESS || OFFICIAL_HMX_TOKEN_ADDRESS, isNative: false, decimals: 18 },
+      WHMX: { address: WHMX_ADDRESS, isNative: false, decimals: 18 },
       USDT: { address: OFFICIAL_USDT_TOKEN_ADDRESS, isNative: false, decimals: 18 },
     },
   },

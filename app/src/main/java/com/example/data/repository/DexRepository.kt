@@ -26,13 +26,20 @@ class DexRepository(
         val WALLETCONNECT_PROJECT_ID: String =
             com.example.BuildConfig.WALLETCONNECT_PROJECT_ID.ifBlank { "58ad26007a1212b3406b582c93228d50" }
         val TATASWAP_FACTORY_ADDRESS: String =
-            com.example.BuildConfig.TATASWAP_FACTORY_ADDRESS.ifBlank { "0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb" }
+            com.example.BuildConfig.TATASWAP_FACTORY_ADDRESS
+                .takeIf { it.isNotBlank() && !it.equals("0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb", ignoreCase = true) }
+                ?: "0xf3E14630FD3E2D710091518ebDca57173e054984"
         val TATASWAP_POOL_ADDRESS: String =
-            com.example.BuildConfig.TATASWAP_POOL_ADDRESS.ifBlank { "0xf0aefa9407a0181390653d99f4a7b9d489884028" }
-        const val TATASWAP_ROUTER_ADDRESS: String = "0xaFdE735CA2943a7F6Bd46bf751332C5Ef508B381"
-        const val OFFICIAL_BRIDGE_VAULT_HIMEX: String = "0x31DBD60C8f613CB888cb5BD1D2f616b5a77dEF48"
-        const val OFFICIAL_HMX_TOKEN_ADDRESS: String = "0xBF0289e51D70c850053580904Fd49eC933C86E25"
-        const val OFFICIAL_USDT_TOKEN_ADDRESS: String = "0x5F6268a974077a4F3A4c082Edc8822fb0557b473"
+            com.example.BuildConfig.TATASWAP_POOL_ADDRESS
+                .takeIf { it.isNotBlank() && !it.equals("0xf0aefa9407a0181390653d99f4a7b9d489884028", ignoreCase = true) }
+                ?: "0x511351296219cdE1CF143eEc5f5800B0bA193BCE"
+        const val TATASWAP_ROUTER_ADDRESS: String = "0x5A6d48dEa74a24C2673Db1A03D5a14524990b056"
+        const val OFFICIAL_WHMX_ADDRESS: String = "0xE5af504d76F0633f1aad461007BD97C3DF234549"
+        const val OFFICIAL_LISTING_FEE_ADDRESS: String = "0x1745C4791C3cDe6a4573CDAb4f96DB0395fcB1Cf"
+        const val OFFICIAL_FEE_MANAGER_ADDRESS: String = "0x0c195247697eaD9F1a4c4F523c1806FEAde19101"
+        const val OFFICIAL_BRIDGE_VAULT_HIMEX: String = "0x4F17341560736050a036384c1D929026f44D5209"
+        const val OFFICIAL_HMX_TOKEN_ADDRESS: String = "0x3F6208Bf4649cD73FeC075c6e8d2DE0085f93A5e"
+        const val OFFICIAL_USDT_TOKEN_ADDRESS: String = "0xD12d504A354B19EF4ED51F1af7B3D4cba9B13438"
         const val OFFICIAL_OWNER_WALLET: String = "0x3f48248FFE235a5205d1D781fB6c852c71fc1556"
     }
 

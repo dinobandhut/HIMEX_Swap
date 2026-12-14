@@ -127,13 +127,13 @@ fun CreateListingScreen(
                     value = listingState.contractAddress,
                     onValueChange = onAddressChange,
                     label = { Text("Token Contract Address (0x...)") },
-                    placeholder = { Text("e.g. 0x5F6268a974077a4F3A4c082Edc8822fb0557b473") },
+                    placeholder = { Text("e.g. 0xD12d504A354B19EF4ED51F1af7B3D4cba9B13438") },
                     singleLine = true,
                     trailingIcon = {
                         IconButton(
                             onClick = {
                                 // Paste HIMEX Smart Chain USDT contract address
-                                onAddressChange("0x5F6268a974077a4F3A4c082Edc8822fb0557b473")
+                                onAddressChange("0xD12d504A354B19EF4ED51F1af7B3D4cba9B13438")
                             }
                         ) {
                             Icon(Icons.Default.ContentPaste, contentDescription = "Paste USDT Contract", tint = BnbGold)

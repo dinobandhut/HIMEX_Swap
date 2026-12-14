@@ -154,10 +154,10 @@ data class DexProtocolStats(
     val totalListingFeesCollectedUsdt: Double = 625.0,
     val totalProtocolFeesUsd: Double = 19201.25,
     val officialFeeReceiverWallet: String = "0x3f48248FFE235a5205d1D781fB6c852c71fc1556",
-    val officialFactoryAddress: String = "0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb",
-    val officialPoolAddress: String = "0xf0aefa9407a0181390653d99f4a7b9d489884028",
-    val officialRouterAddress: String = "0xaFdE735CA2943a7F6Bd46bf751332C5Ef508B381",
-    val officialBridgeVaultAddress: String = "0x31DBD60C8f613CB888cb5BD1D2f616b5a77dEF48",
+    val officialFactoryAddress: String = "0xf3E14630FD3E2D710091518ebDca57173e054984",
+    val officialPoolAddress: String = "0x511351296219cdE1CF143eEc5f5800B0bA193BCE",
+    val officialRouterAddress: String = "0x5A6d48dEa74a24C2673Db1A03D5a14524990b056",
+    val officialBridgeVaultAddress: String = "0x4F17341560736050a036384c1D929026f44D5209",
     val officialListingFeeUsdt: Double = 5.0,
     val isEmergencyPaused: Boolean = false
 )
@@ -231,8 +231,8 @@ data class BridgeTransferRecord(
 val SupportedBridgeTokensByChain: Map<String, List<BridgeChainToken>> = mapOf(
     "himex" to listOf(
         BridgeChainToken("HMX", "HIMEX Coin (Native)", null, true, 18),
-        BridgeChainToken("WHMX", "Wrapped HMX (ERC-20)", "0xBF0289e51D70c850053580904Fd49eC933C86E25", false, 18),
-        BridgeChainToken("USDT", "HIMEX USDT", "0x5F6268a974077a4F3A4c082Edc8822fb0557b473", false, 18)
+        BridgeChainToken("WHMX", "Wrapped HMX (ERC-20)", "0xE5af504d76F0633f1aad461007BD97C3DF234549", false, 18),
+        BridgeChainToken("USDT", "HIMEX USDT", "0xD12d504A354B19EF4ED51F1af7B3D4cba9B13438", false, 18)
     ),
     "bsc_mainnet" to listOf(
         BridgeChainToken("BNB", "BNB (Native)", null, true, 18),

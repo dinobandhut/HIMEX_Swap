@@ -60,13 +60,15 @@ const RPC_FALLBACKS = {
 
 const OFFICIAL_FEE_RECEIVER = "0x3f48248FFE235a5205d1D781fB6c852c71fc1556";
 const OFFICIAL_OWNER_WALLET = "0x3f48248FFE235a5205d1D781fB6c852c71fc1556";
-const OFFICIAL_FACTORY_ADDRESS = "0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb";
-const OFFICIAL_POOL_ADDRESS = "0xf0aefa9407a0181390653d99f4a7b9d489884028";
-const OFFICIAL_ROUTER_ADDRESS = "0xaFdE735CA2943a7F6Bd46bf751332C5Ef508B381";
-const OFFICIAL_WHMX_ADDRESS = "";
-const OFFICIAL_BRIDGE_VAULT_HIMEX = "0x31DBD60C8f613CB888cb5BD1D2f616b5a77dEF48";
-const OFFICIAL_HMX_TOKEN_ADDRESS = "0xBF0289e51D70c850053580904Fd49eC933C86E25";
-const OFFICIAL_USDT_TOKEN_ADDRESS = "0x5F6268a974077a4F3A4c082Edc8822fb0557b473";
+const OFFICIAL_FACTORY_ADDRESS = "0xf3E14630FD3E2D710091518ebDca57173e054984";
+const OFFICIAL_POOL_ADDRESS = "0x511351296219cdE1CF143eEc5f5800B0bA193BCE";
+const OFFICIAL_ROUTER_ADDRESS = "0x5A6d48dEa74a24C2673Db1A03D5a14524990b056";
+const OFFICIAL_WHMX_ADDRESS = "0xE5af504d76F0633f1aad461007BD97C3DF234549";
+const OFFICIAL_LISTING_FEE_ADDRESS = "0x1745C4791C3cDe6a4573CDAb4f96DB0395fcB1Cf";
+const OFFICIAL_FEE_MANAGER_ADDRESS = "0x0c195247697eaD9F1a4c4F523c1806FEAde19101";
+const OFFICIAL_BRIDGE_VAULT_HIMEX = "0x4F17341560736050a036384c1D929026f44D5209";
+const OFFICIAL_HMX_TOKEN_ADDRESS = "0x3F6208Bf4649cD73FeC075c6e8d2DE0085f93A5e";
+const OFFICIAL_USDT_TOKEN_ADDRESS = "0xD12d504A354B19EF4ED51F1af7B3D4cba9B13438";
 const PRICES = { NATIVE_HMX: 1.45, WHMX: 1.45, HMX: 1.45, ETH: 3210.0, BNB: 624.5, POL: 0.55, CORE: 1.25, USDT: 1.0, CAKE: 2.45, BTCB: 91450.0 };
 const CHANGES_24H = { NATIVE_HMX: 4.2, WHMX: 4.2, HMX: 4.2, ETH: 0.0, BNB: 0.0, POL: 0.0, CORE: 0.0, USDT: 0.0, CAKE: 0.0, BTCB: 0.0 };
 
@@ -2252,21 +2254,28 @@ function getContractConfig() {
   const isBadRouter =
     !storedRouter ||
     routerLow === "0xc621b4d0456e83a9a89541b366d0cdbcde35a2ee" ||
+    routerLow === "0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb" ||
+    routerLow === "0xafde735ca2943a7f6bd46bf751332c5ef508b381" ||
     routerLow === OFFICIAL_FACTORY_ADDRESS.toLowerCase() ||
     routerLow === "0x6f04da57c7ec4de6627e754c3379e484399505d2";
   const safeRouter = isBadRouter ? (routerAddressCache || OFFICIAL_ROUTER_ADDRESS) : storedRouter;
   const storedPool = (localStorage.getItem("tataswap_pool_addr") || "").trim();
-  const safePool = (!storedPool || storedPool.toLowerCase() === "0xc1b48aa32ba8e5fe1754aafc871475dfe358cba5")
+  const poolLow = storedPool.toLowerCase();
+  const safePool = (!storedPool || poolLow === "0xc1b48aa32ba8e5fe1754aafc871475dfe358cba5" || poolLow === "0xf0aefa9407a0181390653d99f4a7b9d489884028")
     ? (poolAddressCache || OFFICIAL_POOL_ADDRESS)
     : storedPool;
+  const storedFactory = (localStorage.getItem("tataswap_factory_addr") || "").trim();
+  const safeFactory = (!storedFactory || storedFactory.toLowerCase() === "0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb")
+    ? (factoryAddressCache || OFFICIAL_FACTORY_ADDRESS)
+    : storedFactory;
   const storedWhmx = (localStorage.getItem("tataswap_whmx_addr") || localStorage.getItem("tataswap_wtata_addr") || "").trim();
   const safeWhmx = storedWhmx || whmxAddressCache || OFFICIAL_WHMX_ADDRESS;
   return {
-    factory: (localStorage.getItem("tataswap_factory_addr") || "").trim() || factoryAddressCache || OFFICIAL_FACTORY_ADDRESS,
+    factory: safeFactory,
     pool: safePool,
     whmx: safeWhmx,
     router: safeRouter,
-    listing: (localStorage.getItem("tataswap_listing_addr") || "").trim()
+    listing: (localStorage.getItem("tataswap_listing_addr") || "").trim() || OFFICIAL_LISTING_FEE_ADDRESS
   };
 }
 
@@ -4199,8 +4208,8 @@ window.addEventListener("load", async () => {
 const BRIDGE_CHAIN_TOKENS = {
   himex: [
     { symbol: "HMX", name: "HIMEX Coin (Native)", address: null, isNative: true, decimals: 18 },
-    { symbol: "WHMX", name: "HIMEX Coin (ERC-20)", address: OFFICIAL_HMX_TOKEN_ADDRESS, isNative: false, decimals: 18 },
-    { symbol: "USDT", name: "HIMEX Smart Chain USDT", address: "0x5F6268a974077a4F3A4c082Edc8822fb0557b473", isNative: false, decimals: 18 }
+    { symbol: "WHMX", name: "Wrapped HMX (ERC-20)", address: OFFICIAL_WHMX_ADDRESS, isNative: false, decimals: 18 },
+    { symbol: "USDT", name: "HIMEX Smart Chain USDT", address: OFFICIAL_USDT_TOKEN_ADDRESS, isNative: false, decimals: 18 }
   ],
   bsc_mainnet: [
     { symbol: "BNB", name: "BNB (Native)", address: null, isNative: true, decimals: 18 },
