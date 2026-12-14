@@ -111,7 +111,74 @@ function syncWhmxTokenAddress(addr) {
   if (wTok) wTok.address = clean;
 }
 
-const LIVE_DEX_URL = "https://tataswap.onrender.com/dex.html";
+const tokenContractCodeCache = new Map();
+
+async function hasContractCodeCached(addr) {
+  if (!/^0x[a-fA-F0-9]{40}$/.test(addr || "")) return false;
+  const key = `${activeNetKey}:${addr.toLowerCase()}`;
+  if (tokenContractCodeCache.has(key)) return tokenContractCodeCache.get(key);
+  try {
+    const code = await rpcRequest("eth_getCode", [addr, "latest"]);
+    const ok = Boolean(code && code !== "0x" && code.length > 2);
+    tokenContractCodeCache.set(key, ok);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+function loadCustomTokensFromStorage() {
+  try {
+    const raw = JSON.parse(localStorage.getItem("himex_custom_tokens") || "[]");
+    if (!Array.isArray(raw)) return;
+    for (const item of raw) {
+      const addr = String(item?.address || "").trim();
+      const sym = String(item?.symbol || "").trim().toUpperCase();
+      if (!/^0x[a-fA-F0-9]{40}$/.test(addr) || !sym || sym === "NATIVE_HMX" || sym === "WHMX") continue;
+      const existingByAddr = TOKENS.find(t => String(t.address || "").toLowerCase() === addr.toLowerCase());
+      if (existingByAddr) continue;
+      const existingBySym = TOKENS.find(t => t.symbol.toUpperCase() === sym);
+      if (existingBySym) {
+        existingBySym.address = addr;
+        existingBySym.name = item.name || existingBySym.name;
+        existingBySym.decimals = Number(item.decimals) || 18;
+      } else {
+        TOKENS.push({
+          symbol: sym,
+          name: item.name || sym,
+          address: addr,
+          decimals: Number(item.decimals) || 18,
+          price: Number(item.price) || 1.0,
+          change24h: 0,
+          balance: 0,
+          verified: false,
+          isCustom: true
+        });
+        PRICES[sym] = PRICES[sym] ?? (Number(item.price) || 1.0);
+      }
+    }
+  } catch {}
+}
+
+function saveCustomTokenToStorage(tok) {
+  try {
+    const raw = JSON.parse(localStorage.getItem("himex_custom_tokens") || "[]");
+    const list = Array.isArray(raw) ? raw : [];
+    const filtered = list.filter(x => String(x?.address || "").toLowerCase() !== tok.address.toLowerCase());
+    filtered.push({
+      symbol: tok.symbol,
+      name: tok.name,
+      address: tok.address,
+      decimals: tok.decimals || 18,
+      price: tok.price || 1.0
+    });
+    localStorage.setItem("himex_custom_tokens", JSON.stringify(filtered));
+  } catch {}
+}
+
+loadCustomTokensFromStorage();
+
+const LIVE_DEX_URL = "https://himexswap.onrender.com/dex.html";
 let activeNetKey = "himex";
 let walletAddress = localStorage.getItem("tataswap_wallet") || null;
 let walletMode = localStorage.getItem("tataswap_wallet_mode") || "none";
@@ -371,6 +438,7 @@ function openPage(pageId) {
     renderOnChainPools();
   }
   if (pageId === "add-liq") updateAddLiqBalanceLabels();
+  if (pageId === "remove-liq") refreshRemoveLiqPoolInfo();
   if (pageId === "portfolio") renderPortfolioHoldings();
   if (pageId === "history") renderLocalHistory();
   if (pageId === "admin") {
@@ -631,7 +699,7 @@ const WALLET_CATALOG = [
         const parsed = new URL(url);
         return `https://metamask.app.link/dapp/${parsed.host}${parsed.pathname}${parsed.search}`;
       } catch {
-        return `https://metamask.app.link/dapp/tataswap.onrender.com/dex.html?autoConnect=1`;
+        return `https://metamask.app.link/dapp/himexswap.onrender.com/dex.html?autoConnect=1`;
       }
     },
     wcDeepLink: (wcUri) => `https://metamask.app.link/wc?uri=${encodeURIComponent(wcUri)}`
@@ -693,7 +761,7 @@ const WALLET_CATALOG = [
     iconSvg: `<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none"><circle cx="12" cy="12" r="8.5" fill="#AB9FF2"/><circle cx="9.6" cy="11" r="1.4" fill="#1F1B3A"/><circle cx="14.4" cy="11" r="1.4" fill="#1F1B3A"/></svg>`,
     iconBg: "bg-[#1f1b3a] border-[#ab9ff2]/40",
     installUrl: "https://phantom.app/download",
-    dappLink: (url) => `https://phantom.app/ul/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent(window.location.origin || "https://tataswap.onrender.com")}`,
+    dappLink: (url) => `https://phantom.app/ul/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent(window.location.origin || "https://himexswap.onrender.com")}`,
     wcDeepLink: null
   },
   {
@@ -1696,7 +1764,7 @@ function getTokenBalanceForUi(sym) {
 }
 
 function populateSwapTokenSelects() {
-  const selectIds = ["swapInToken", "swapOutToken", "addLiqTokenA", "addLiqTokenB"];
+  const selectIds = ["swapInToken", "swapOutToken", "addLiqTokenA", "addLiqTokenB", "remLiqTokenA", "remLiqTokenB"];
   for (const id of selectIds) {
     const el = document.getElementById(id);
     if (!el) continue;
@@ -1704,7 +1772,7 @@ function populateSwapTokenSelects() {
     el.innerHTML = TOKENS.map(t => `<option value="${escapeHtml(t.symbol)}">${escapeHtml(t.label || t.symbol)}</option>`).join("");
     if (prev && TOKENS.some(t => t.symbol === prev)) {
       el.value = prev;
-    } else if (id === "swapOutToken" || id === "addLiqTokenB") {
+    } else if (id === "swapOutToken" || id === "addLiqTokenB" || id === "remLiqTokenB") {
       el.value = TOKENS.some(t => t.symbol === "USDT") ? "USDT" : (TOKENS[1]?.symbol || TOKENS[0]?.symbol || "");
     } else {
       el.value = TOKENS.some(t => t.symbol === "NATIVE_HMX") ? "NATIVE_HMX" : (TOKENS[0]?.symbol || "");
@@ -1758,12 +1826,43 @@ function updateAddLiqBalanceLabels() {
   if (!walletAddress) {
     if (elA) elA.innerText = `${lblA} Balance: --`;
     if (elB) elB.innerText = `${lblB} Balance: --`;
+  } else {
+    const balA = getTokenBalanceForUi(symA);
+    const balB = getTokenBalanceForUi(symB);
+    if (elA) elA.innerText = `${lblA} Balance: ${balA.toLocaleString(undefined, { maximumFractionDigits: 4 })}`;
+    if (elB) elB.innerText = `${lblB} Balance: ${balB.toLocaleString(undefined, { maximumFractionDigits: 4 })}`;
+  }
+  updateAddLiqAddrHint("addLiqAddrHintA", symA);
+  updateAddLiqAddrHint("addLiqAddrHintB", symB);
+}
+
+async function updateAddLiqAddrHint(elId, sym) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  if (sym === "NATIVE_HMX") {
+    el.className = "text-[10px] text-emerald-400 mt-1 px-1 truncate";
+    el.innerText = "Native Gas Coin (wraps 1:1 to WHMX)";
     return;
   }
-  const balA = getTokenBalanceForUi(symA);
-  const balB = getTokenBalanceForUi(symB);
-  if (elA) elA.innerText = `${lblA} Balance: ${balA.toLocaleString(undefined, { maximumFractionDigits: 4 })}`;
-  if (elB) elB.innerText = `${lblB} Balance: ${balB.toLocaleString(undefined, { maximumFractionDigits: 4 })}`;
+  const tok = TOKENS.find(t => t.symbol === sym);
+  const addr = tok?.address || "";
+  if (!/^0x[a-fA-F0-9]{40}$/.test(addr)) {
+    el.className = "text-[10px] text-amber-400 mt-1 px-1 truncate";
+    el.innerText = "No contract address";
+    return;
+  }
+  const shortAddr = `${addr.slice(0, 6)}...${addr.slice(-4)}`;
+  el.className = "text-[10px] text-gray-400 mt-1 px-1 truncate";
+  el.innerText = `${shortAddr} (checking...)`;
+  const deployed = await hasContractCodeCached(addr);
+  const net = NETWORKS[activeNetKey];
+  if (deployed) {
+    el.className = "text-[10px] text-emerald-400 mt-1 px-1 truncate";
+    el.innerText = `Live on ${net?.symbol || "Chain"}: ${shortAddr}`;
+  } else {
+    el.className = "text-[10px] text-amber-400 mt-1 px-1 truncate";
+    el.innerText = `Not deployed on ${net?.name || "this chain"} — import 0x... above`;
+  }
 }
 
 function setAddLiqMax(slot) {
@@ -1932,11 +2031,17 @@ function encodeAbiStringHex(str) {
 }
 
 function toWeiBigInt(amountStr, decimals = 18) {
-  const clean = String(amountStr || "0").trim();
-  if (!clean || isNaN(Number(clean))) return 0n;
-  const [whole, frac = ""] = clean.split(".");
+  let clean = String(amountStr || "0").trim();
+  const num = Number(clean);
+  if (!clean || !Number.isFinite(num) || num <= 0) return 0n;
+  if (/[eE]/.test(clean)) {
+    clean = num.toFixed(Math.min(decimals, 20));
+  }
+  const [wholeRaw, fracRaw = ""] = clean.split(".");
+  const whole = wholeRaw.replace(/\D/g, "") || "0";
+  const frac = fracRaw.replace(/\D/g, "");
   const paddedFrac = (frac + "0".repeat(decimals)).slice(0, decimals);
-  return BigInt(whole || "0") * (10n ** BigInt(decimals)) + BigInt(paddedFrac || "0");
+  return BigInt(whole) * (10n ** BigInt(decimals)) + BigInt(paddedFrac || "0");
 }
 
 function encodeErc20Transfer(toAddr, amountWei) {
@@ -3187,6 +3292,9 @@ async function submitAddLiquidity() {
       if (!/^0x[a-fA-F0-9]{40}$/.test(ercTok.address)) {
         throw new Error(`Invalid ERC-20 contract address for ${getTokenDisplayLabel(ercSym)}.`);
       }
+      if (!(await hasContractCodeCached(ercTok.address))) {
+        throw new Error(`${getTokenDisplayLabel(ercSym)} (${ercTok.address.slice(0, 8)}...) is not deployed on ${net.name}. Deploy/import its 0x... contract on ${net.name} first.`);
+      }
 
       const ercAmtWei = toWeiBigInt(ercAmtStr, ercTok.decimals || 18);
       const nativeAmtWei = toWeiBigInt(nativeAmtStr, 18);
@@ -3227,6 +3335,12 @@ async function submitAddLiquidity() {
     } else {
       if (!/^0x[a-fA-F0-9]{40}$/.test(tokA.address) || !/^0x[a-fA-F0-9]{40}$/.test(tokB.address)) {
         throw new Error("Invalid token contract address (set WHMX.sol in Admin -> Contracts if using WHMX).");
+      }
+      if (!(await hasContractCodeCached(tokA.address))) {
+        throw new Error(`${getTokenDisplayLabel(symA)} (${tokA.address.slice(0, 8)}...) is not deployed on ${net.name}. Import a deployed 0x... address above.`);
+      }
+      if (!(await hasContractCodeCached(tokB.address))) {
+        throw new Error(`${getTokenDisplayLabel(symB)} (${tokB.address.slice(0, 8)}...) is not deployed on ${net.name}. Import a deployed 0x... address above.`);
       }
 
       const amtAWei = toWeiBigInt(amtA, tokA.decimals || 18);
@@ -3311,10 +3425,295 @@ async function submitAddLiquidity() {
   }
 }
 
-function submitRemoveLiquidity() {
+async function importCustomTokenForLiquidity() {
+  const inputEl = document.getElementById("addLiqCustomAddr");
+  const slotEl = document.getElementById("addLiqCustomSlot");
+  const statusEl = document.getElementById("addLiqCustomStatus");
+  const rawAddr = (inputEl?.value || "").trim();
+  const net = NETWORKS[activeNetKey];
+
+  const showStatus = (html, cls = "text-gray-300") => {
+    if (!statusEl) return;
+    statusEl.className = `text-[11px] ${cls}`;
+    statusEl.innerHTML = html;
+    statusEl.classList.remove("hidden");
+  };
+
+  if (!/^0x[a-fA-F0-9]{40}$/.test(rawAddr)) {
+    return showStatus("Enter a valid 0x ERC-20 token contract address.", "text-red-400");
+  }
+
+  try {
+    showStatus(`Inspecting token contract on ${net?.name || "active chain"}...`, "text-cyan-300");
+    const code = await rpcRequest("eth_getCode", [rawAddr, "latest"]);
+    if (!code || code === "0x") {
+      return showStatus(`No smart contract found at ${rawAddr.slice(0, 10)}... on ${net?.name || "this chain"}. Deploy an ERC-20 contract first.`, "text-amber-300");
+    }
+
+    const [nHex, sHex, dHex] = await Promise.all([
+      rpcRequest("eth_call", [{ to: rawAddr, data: "0x06fdde03" }, "latest"]).catch(() => "0x"),
+      rpcRequest("eth_call", [{ to: rawAddr, data: "0x95d89b41" }, "latest"]).catch(() => "0x"),
+      rpcRequest("eth_call", [{ to: rawAddr, data: "0x313ce567" }, "latest"]).catch(() => "0x")
+    ]);
+    const tokenName = decodeStr(nHex) || "Custom Token";
+    let tokenSym = (decodeStr(sHex) || "TKN").toUpperCase().replace(/[^A-Z0-9_]/g, "");
+    if (!tokenSym || tokenSym === "NATIVE_HMX" || tokenSym === "WHMX") {
+      tokenSym = `TKN_${rawAddr.slice(2, 6).toUpperCase()}`;
+    }
+    const tokenDec = dHex && dHex !== "0x" ? (parseInt(dHex, 16) || 18) : 18;
+
+    let selectedKey = tokenSym;
+    const byAddr = TOKENS.find(t => String(t.address || "").toLowerCase() === rawAddr.toLowerCase());
+    if (byAddr) {
+      selectedKey = byAddr.symbol;
+    } else {
+      const bySym = TOKENS.find(t => t.symbol.toUpperCase() === tokenSym);
+      if (bySym && !bySym.isNative && !bySym.isWrappedNative) {
+        const oldHasCode = await hasContractCodeCached(bySym.address);
+        if (!oldHasCode) {
+          bySym.address = rawAddr;
+          bySym.name = tokenName;
+          bySym.decimals = tokenDec;
+          bySym.isCustom = true;
+          saveCustomTokenToStorage(bySym);
+          selectedKey = bySym.symbol;
+        } else {
+          selectedKey = `${tokenSym}_${rawAddr.slice(2, 6).toUpperCase()}`;
+        }
+      }
+      if (!TOKENS.some(t => t.symbol === selectedKey)) {
+        const newTok = {
+          symbol: selectedKey,
+          label: `${tokenSym} (${rawAddr.slice(0, 6)}...${rawAddr.slice(-4)})`,
+          name: tokenName,
+          address: rawAddr,
+          decimals: tokenDec,
+          price: PRICES[tokenSym] ?? 1.0,
+          change24h: 0,
+          balance: 0,
+          verified: false,
+          isCustom: true
+        };
+        TOKENS.push(newTok);
+        PRICES[selectedKey] = PRICES[selectedKey] ?? 1.0;
+        saveCustomTokenToStorage(newTok);
+      }
+    }
+
+    tokenContractCodeCache.set(`${activeNetKey}:${rawAddr.toLowerCase()}`, true);
+    populateSwapTokenSelects();
+
+    const targetId = slotEl?.value === "A" ? "addLiqTokenA" : "addLiqTokenB";
+    const targetSel = document.getElementById(targetId);
+    if (targetSel) targetSel.value = selectedKey;
+
+    if (walletAddress) {
+      await refreshBalance();
+    } else {
+      updateAddLiqBalanceLabels();
+    }
+    renderTokensTable();
+    if (inputEl) inputEl.value = "";
+    showStatus(`Imported <b>${escapeHtml(tokenSym)}</b> (${escapeHtml(tokenName)}) &amp; selected as Token ${escapeHtml(slotEl?.value || "B")}.`, "text-emerald-400");
+  } catch (err) {
+    showStatus(`Import failed: ${escapeHtml(err.message)}`, "text-red-400");
+  }
+}
+
+let remLiqState = {
+  poolAddr: "",
+  token0: "",
+  token1: "",
+  reserve0: 0n,
+  reserve1: 0n,
+  totalSupply: 0n,
+  userLp: 0n,
+  feeTierPpm: 3000,
+  symA: "NATIVE_HMX",
+  symB: "USDT",
+  addrA: "",
+  addrB: "",
+  tokA: null,
+  tokB: null,
+  hasBurnLiquidity: false,
+  hasLpAllowance: false
+};
+
+function formatWeiToDecimal(weiBigInt, decimals = 18, maxFrac = 6) {
+  try {
+    const val = BigInt(weiBigInt || 0n);
+    if (val <= 0n) return "0";
+    const base = 10n ** BigInt(decimals);
+    const whole = val / base;
+    const rem = val % base;
+    if (rem === 0n) return whole.toString();
+    const fracStr = rem.toString().padStart(decimals, "0").slice(0, maxFrac).replace(/0+$/, "");
+    return fracStr ? `${whole.toString()}.${fracStr}` : whole.toString();
+  } catch {
+    return "0";
+  }
+}
+
+function onRemLiqSliderChange(val) {
+  const lbl = document.getElementById("remPctLabel");
+  if (lbl) lbl.innerText = `${val}%`;
+  updateRemoveLiqPreview();
+}
+
+function setRemLiqPct(pct) {
+  const slider = document.getElementById("remLiqPct");
+  if (slider) slider.value = String(pct);
+  onRemLiqSliderChange(pct);
+}
+
+function updateRemoveLiqPreview() {
+  const outEl = document.getElementById("remLiqEstOutLabel");
+  if (!outEl) return;
+  const pct = BigInt(parseInt(document.getElementById("remLiqPct")?.value || "50", 10) || 50);
+  const s = remLiqState;
+  if (!s.poolAddr || /^0x0{40}$/i.test(s.poolAddr) || s.userLp <= 0n || s.totalSupply <= 0n) {
+    outEl.innerText = "--";
+    return;
+  }
+  const lpToBurn = pct === 100n ? s.userLp : (s.userLp * pct) / 100n;
+  const est0 = (lpToBurn * s.reserve0) / s.totalSupply;
+  const est1 = (lpToBurn * s.reserve1) / s.totalSupply;
+  const aIsZero = s.addrA && s.token0 && s.addrA.toLowerCase() === s.token0.toLowerCase();
+  const estA = aIsZero ? est0 : est1;
+  const estB = aIsZero ? est1 : est0;
+  const decA = s.tokA?.decimals || 18;
+  const decB = s.tokB?.decimals || 18;
+  outEl.innerText = `~${formatWeiToDecimal(estA, decA, 4)} ${getTokenShortSymbol(s.symA)} + ${formatWeiToDecimal(estB, decB, 4)} ${getTokenShortSymbol(s.symB)}`;
+}
+
+async function refreshRemoveLiqPoolInfo() {
+  const poolEl = document.getElementById("remLiqPoolAddrLabel");
+  const lpEl = document.getElementById("remLiqLpBalLabel");
+  const notice = document.getElementById("remLiqNotice");
+  const symA = document.getElementById("remLiqTokenA")?.value || "NATIVE_HMX";
+  const symB = document.getElementById("remLiqTokenB")?.value || "USDT";
+  const feeSelect = document.getElementById("remLiqFeeTier");
+  const feePct = parseFloat(feeSelect?.value || "0.3") || 0.3;
+  const selectedFeePpm = Math.max(1, Math.min(100000, Math.round(feePct * 10000)));
+  const cfg = getContractConfig();
+  if (notice) notice.classList.add("hidden");
+
+  remLiqState = {
+    poolAddr: "",
+    token0: "",
+    token1: "",
+    reserve0: 0n,
+    reserve1: 0n,
+    totalSupply: 0n,
+    userLp: 0n,
+    feeTierPpm: selectedFeePpm,
+    symA,
+    symB,
+    addrA: "",
+    addrB: "",
+    tokA: TOKENS.find(t => t.symbol === symA) || null,
+    tokB: TOKENS.find(t => t.symbol === symB) || null,
+    hasBurnLiquidity: false,
+    hasLpAllowance: false
+  };
+
+  if (symA === symB || ((symA === "NATIVE_HMX" && symB === "WHMX") || (symA === "WHMX" && symB === "NATIVE_HMX"))) {
+    if (poolEl) poolEl.innerText = "Select two distinct tokens";
+    if (lpEl) lpEl.innerText = "--";
+    updateRemoveLiqPreview();
+    return;
+  }
+
+  try {
+    const validFactoryAddr = await verifyRouterFactoryOnChain(cfg.router, cfg.factory);
+    const addrA = symA === "NATIVE_HMX" ? await resolveWhmxForNativeAction(cfg) : (remLiqState.tokA?.address || "");
+    const addrB = symB === "NATIVE_HMX" ? await resolveWhmxForNativeAction(cfg) : (remLiqState.tokB?.address || "");
+    if (!/^0x[a-fA-F0-9]{40}$/.test(addrA) || !/^0x[a-fA-F0-9]{40}$/.test(addrB)) {
+      if (poolEl) poolEl.innerText = "Invalid token address";
+      if (lpEl) lpEl.innerText = "--";
+      updateRemoveLiqPreview();
+      return;
+    }
+
+    remLiqState.addrA = addrA;
+    remLiqState.addrB = addrB;
+
+    const resolvedFeePpm = await resolvePoolFeeTierOnChain(validFactoryAddr, addrA, addrB, selectedFeePpm);
+    remLiqState.feeTierPpm = resolvedFeePpm;
+    if (feeSelect && resolvedFeePpm !== selectedFeePpm) {
+      const targetVal = String(resolvedFeePpm / 10000);
+      if ([...feeSelect.options].some(o => o.value === targetVal)) {
+        feeSelect.value = targetVal;
+      }
+    }
+
+    const getPoolData =
+      "0x1698ee82" +
+      padHex32(addrA.toLowerCase().replace("0x", "")) +
+      padHex32(addrB.toLowerCase().replace("0x", "")) +
+      padHex32(resolvedFeePpm.toString(16));
+    const poolHex = await rpcRequest("eth_call", [{ to: validFactoryAddr, data: getPoolData }, "latest"]);
+    const poolAddr = poolHex && poolHex.length >= 66 ? ("0x" + poolHex.slice(-40)) : "";
+
+    if (!poolAddr || /^0x0{40}$/i.test(poolAddr)) {
+      if (poolEl) poolEl.innerText = "No pool found for this pair";
+      if (lpEl) lpEl.innerText = "0 HMX-LP";
+      updateRemoveLiqPreview();
+      return;
+    }
+
+    remLiqState.poolAddr = poolAddr;
+    if (poolEl) poolEl.innerText = `${poolAddr.slice(0, 8)}...${poolAddr.slice(-6)}`;
+
+    const [resHex, t0Hex, t1Hex, tsHex, lpHex, symHex] = await Promise.all([
+      rpcRequest("eth_call", [{ to: poolAddr, data: "0x0902f1ac" }, "latest"]).catch(() => "0x"),
+      rpcRequest("eth_call", [{ to: poolAddr, data: "0x0dfe1681" }, "latest"]).catch(() => "0x"),
+      rpcRequest("eth_call", [{ to: poolAddr, data: "0xd21220a7" }, "latest"]).catch(() => "0x"),
+      rpcRequest("eth_call", [{ to: poolAddr, data: "0x18160ddd" }, "latest"]).catch(() => "0x"),
+      walletAddress ? fetchErc20BalanceRaw(poolAddr, walletAddress).catch(() => 0n) : Promise.resolve(0n),
+      rpcRequest("eth_call", [{ to: poolAddr, data: "0x95d89b41" }, "latest"]).catch(() => "0x")
+    ]);
+
+    const cleanRes = (resHex || "0x").replace(/^0x/, "");
+    if (cleanRes.length >= 128) {
+      remLiqState.reserve0 = BigInt("0x" + cleanRes.slice(0, 64));
+      remLiqState.reserve1 = BigInt("0x" + cleanRes.slice(64, 128));
+    }
+    if (t0Hex && t0Hex.length >= 66) remLiqState.token0 = "0x" + t0Hex.slice(-40);
+    if (t1Hex && t1Hex.length >= 66) remLiqState.token1 = "0x" + t1Hex.slice(-40);
+    if (tsHex && tsHex !== "0x") remLiqState.totalSupply = BigInt(tsHex);
+    remLiqState.userLp = BigInt(lpHex || 0n);
+
+    const hasModernLp = Boolean(symHex && symHex !== "0x" && decodeStr(symHex));
+    remLiqState.hasBurnLiquidity = hasModernLp;
+    remLiqState.hasLpAllowance = hasModernLp;
+
+    if (lpEl) {
+      lpEl.innerText = walletAddress
+        ? `${formatWeiToDecimal(remLiqState.userLp, 18, 6)} HMX-LP`
+        : "Connect wallet";
+    }
+    updateRemoveLiqPreview();
+
+    if (notice && !hasModernLp && remLiqState.userLp > 0n) {
+      notice.innerHTML = `<span class="text-amber-300">Note: This pool was deployed with the legacy <b>HimexSwapPool</b> contract without LP transfer/<code>burnLiquidity</code>. Redeploy updated <b>HimexSwapFactory</b> + <b>HimexSwapRouter</b> to enable withdrawals on new pools.</span>`;
+      notice.classList.remove("hidden");
+    }
+  } catch (err) {
+    if (poolEl) poolEl.innerText = "Pool lookup error";
+    if (lpEl) lpEl.innerText = "--";
+    if (notice) {
+      notice.innerHTML = `<span class="text-amber-300">${escapeHtml(err.message)}</span>`;
+      notice.classList.remove("hidden");
+    }
+  }
+}
+
+async function submitRemoveLiquidity() {
   const notice = document.getElementById("remLiqNotice");
   const provider = getEvmProvider();
   if (!provider) return connectWeb3Wallet();
+  const net = NETWORKS[activeNetKey];
   const cfg = getContractConfig();
   if (!/^0x[a-fA-F0-9]{40}$/.test(cfg.router)) {
     if (notice) {
@@ -3325,16 +3724,161 @@ function submitRemoveLiquidity() {
     }
     return;
   }
-  const pct = document.getElementById("remLiqPct")?.value || "50";
-  if (notice) {
-    notice.innerHTML = `<span class="text-cyan-300">Ready to burn ${pct}% LP share directly via Pool contract (<code>burn(to)</code>) once LP tokens are deposited.</span>`;
-    notice.classList.remove("hidden");
+
+  try {
+    if (!walletAddress) {
+      const accs = await provider.request({ method: "eth_requestAccounts" });
+      walletAddress = accs[0];
+      updateWalletHeaderUi();
+    }
+    await ensureEvmChain(provider, net);
+    await refreshRemoveLiqPoolInfo();
+
+    const s = remLiqState;
+    if (!s.poolAddr || /^0x0{40}$/i.test(s.poolAddr)) {
+      throw new Error(`No liquidity pool found for ${getTokenDisplayLabel(s.symA)} / ${getTokenDisplayLabel(s.symB)}.`);
+    }
+    if (s.userLp <= 0n) {
+      throw new Error("You have 0 LP tokens in this pool to withdraw.");
+    }
+
+    const pct = BigInt(parseInt(document.getElementById("remLiqPct")?.value || "50", 10) || 50);
+    const lpToBurn = pct === 100n ? s.userLp : (s.userLp * pct) / 100n;
+    if (lpToBurn <= 0n) {
+      throw new Error("Selected LP withdrawal amount is too small.");
+    }
+
+    const isNativeA = s.symA === "NATIVE_HMX";
+    const isNativeB = s.symB === "NATIVE_HMX";
+    const deadline = BigInt(Math.floor(Date.now() / 1000) + 1200);
+
+    const aIsZero = s.addrA.toLowerCase() === s.token0.toLowerCase();
+    const est0 = s.totalSupply > 0n ? (lpToBurn * s.reserve0) / s.totalSupply : 0n;
+    const est1 = s.totalSupply > 0n ? (lpToBurn * s.reserve1) / s.totalSupply : 0n;
+    const estA = aIsZero ? est0 : est1;
+    const estB = aIsZero ? est1 : est0;
+    const minA = (estA * 97n) / 100n;
+    const minB = (estB * 97n) / 100n;
+
+    let withdrawTx = null;
+    let modeLabel = "Withdraw Liquidity";
+
+    if (isNativeA || isNativeB) {
+      const ercAddr = isNativeA ? s.addrB : s.addrA;
+      const minErc = isNativeA ? minB : minA;
+      const minEth = isNativeA ? minA : minB;
+
+      // First try Router.removeLiquidityETH (0x8df94767) if Pool supports approve & Router supports removeLiquidityETH
+      if (s.hasLpAllowance) {
+        await ensureErc20Allowance(provider, s.poolAddr, cfg.router, lpToBurn, notice, "LP Token (HMX-LP)");
+        const routerData =
+          "0x8df94767" +
+          padHex32(ercAddr.toLowerCase().replace("0x", "")) +
+          padHex32(s.feeTierPpm.toString(16)) +
+          padHex32(lpToBurn.toString(16)) +
+          padHex32(minErc.toString(16)) +
+          padHex32(minEth.toString(16)) +
+          padHex32(walletAddress.toLowerCase().replace("0x", "")) +
+          padHex32(deadline.toString(16));
+        const candidateTx = { from: walletAddress, to: cfg.router, value: "0x0", data: routerData };
+        try {
+          await preflightEstimateGas(candidateTx, "Remove Liquidity ETH");
+          withdrawTx = candidateTx;
+          modeLabel = "Remove Liquidity (Native HMX)";
+        } catch {
+          withdrawTx = null;
+        }
+      }
+    }
+
+    if (!withdrawTx) {
+      // Fallback or ERC20+ERC20: call Pool.burnLiquidity(lpToBurn, walletAddress) -> 0x7e401aca
+      const burnLiqData =
+        "0x7e401aca" +
+        padHex32(lpToBurn.toString(16)) +
+        padHex32(walletAddress.toLowerCase().replace("0x", ""));
+      const poolTx = { from: walletAddress, to: s.poolAddr, value: "0x0", data: burnLiqData };
+      try {
+        await preflightEstimateGas(poolTx, "Burn LP");
+        withdrawTx = poolTx;
+        modeLabel = (isNativeA || isNativeB) ? "Withdraw Liquidity (WHMX + Token)" : "Withdraw Liquidity";
+      } catch {
+        // Check if Router.removeLiquidity works even if burnLiquidity wasn't exposed
+        if (s.hasLpAllowance) {
+          await ensureErc20Allowance(provider, s.poolAddr, cfg.router, lpToBurn, notice, "LP Token (HMX-LP)");
+          const routerData =
+            "0x337141b1" +
+            padHex32(s.addrA.toLowerCase().replace("0x", "")) +
+            padHex32(s.addrB.toLowerCase().replace("0x", "")) +
+            padHex32(s.feeTierPpm.toString(16)) +
+            padHex32(lpToBurn.toString(16)) +
+            padHex32(minA.toString(16)) +
+            padHex32(minB.toString(16)) +
+            padHex32(walletAddress.toLowerCase().replace("0x", "")) +
+            padHex32(deadline.toString(16));
+          const rTx = { from: walletAddress, to: cfg.router, value: "0x0", data: routerData };
+          await preflightEstimateGas(rTx, "Remove Liquidity");
+          withdrawTx = rTx;
+        } else {
+          throw new Error(
+            `Pool ${s.poolAddr.slice(0, 10)}... uses the legacy HimexSwapPool contract (which lacks LP transfer & burnLiquidity). Redeploy updated HimexSwapFactory + HimexSwapRouter from contracts/ to enable Withdraw Liquidity.`
+          );
+        }
+      }
+    }
+
+    if (notice) {
+      notice.innerHTML = `<span class="text-cyan-300 font-bold">Confirm ${pct}% ${modeLabel} (${formatWeiToDecimal(lpToBurn, 18, 6)} HMX-LP) in your wallet...</span>`;
+      notice.classList.remove("hidden");
+    }
+
+    const txHash = await provider.request({
+      method: "eth_sendTransaction",
+      params: [withdrawTx]
+    });
+    const expUrl = `${net.explorer}/tx/${txHash}`;
+    if (notice) {
+      notice.innerHTML = `<span class="text-cyan-300 font-bold">Withdraw Tx Sent — confirming... <a href="${expUrl}" target="_blank" class="underline">${txHash.slice(0, 12)}...</a></span>`;
+      notice.classList.remove("hidden");
+    }
+    const receipt = await waitForTxReceipt(txHash);
+    if (!receipt) {
+      if (notice) {
+        notice.innerHTML = `<span class="text-amber-300 font-bold">Pending confirmation: <a href="${expUrl}" target="_blank" class="underline">${txHash.slice(0, 12)}...</a></span>`;
+      }
+      return;
+    }
+    if (notice) {
+      notice.innerHTML = `<span class="text-emerald-400 font-bold">Liquidity Withdrawn On-Chain! <a href="${expUrl}" target="_blank" class="underline">${txHash.slice(0, 12)}...</a></span>`;
+      notice.classList.remove("hidden");
+    }
+    saveLocalTx({
+      title: `Remove ${pct}% Liquidity (${getTokenShortSymbol(s.symA)}/${getTokenShortSymbol(s.symB)})`,
+      subtitle: `${net.name} • ${formatWeiToDecimal(lpToBurn, 18, 4)} HMX-LP`,
+      txHash,
+      explorerUrl: expUrl
+    });
+    await refreshBalance();
+    await refreshRemoveLiqPoolInfo();
+  } catch (err) {
+    if (notice) {
+      notice.innerHTML = `<span class="text-red-400">Withdraw failed: ${escapeHtml(err.message)}</span>`;
+      notice.classList.remove("hidden");
+    }
   }
 }
 
 function decodeStr(hex) {
   if (!hex || hex === "0x") return null;
   const clean = hex.replace(/^0x/, "");
+  if (clean.length === 64) {
+    let fixed = "";
+    for (let i = 0; i < 64; i += 2) {
+      const c = parseInt(clean.substr(i, 2), 16);
+      if (c >= 32 && c <= 126) fixed += String.fromCharCode(c);
+    }
+    return fixed.trim() || null;
+  }
   if (clean.length < 128) return null;
   const len = parseInt(clean.slice(64, 128), 16);
   if (!len || len > 100) return null;
@@ -3862,7 +4406,7 @@ async function loadSwapOhlcChart(force = false) {
   if (loadingEl) loadingEl.classList.remove("hidden");
 
   const savedApi = localStorage.getItem("tataswap_api_url");
-  const apiBase = savedApi || (window.location.protocol.startsWith("http") ? "" : "https://tataswap.onrender.com");
+  const apiBase = savedApi || (window.location.protocol.startsWith("http") ? "" : "https://himexswap.onrender.com");
 
   let payload = null;
   try {
@@ -4534,7 +5078,7 @@ async function loadBridgeTransfers() {
                 : `<button onclick="refreshBridgeStatus('${t.bridge_id}')" class="text-yellow-400 underline font-bold">Verify / Refresh</button>`
             }
           </div>
-          ${t.error_message ? `<div class="text-[10px] text-amber-300">${t.error_message}</div>` : ""}
+          ${t.error_message ? `<div class="text-[10px] text-amber-300">${escapeHtml(t.error_message)}</div>` : ""}
         </div>`;
     }).join("");
   } catch {}

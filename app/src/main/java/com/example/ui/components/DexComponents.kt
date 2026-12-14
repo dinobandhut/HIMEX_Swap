@@ -558,7 +558,7 @@ fun WalletConnectDialog(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         OutlinedButton(
-                            onClick = { openExternalUrl("https://metamask.app.link/dapp/tataswap.onrender.com/dex.html?autoConnect=1") },
+                            onClick = { openExternalUrl("https://metamask.app.link/dapp/himexswap.onrender.com/dex.html?autoConnect=1") },
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier
                                 .weight(1f)
@@ -568,7 +568,7 @@ fun WalletConnectDialog(
                         }
                         OutlinedButton(
                             onClick = {
-                                val enc = java.net.URLEncoder.encode("https://tataswap.onrender.com/dex.html?autoConnect=1", "UTF-8")
+                                val enc = java.net.URLEncoder.encode("https://himexswap.onrender.com/dex.html?autoConnect=1", "UTF-8")
                                 openExternalUrl("https://link.trustwallet.com/open_url?coin_id=60&url=$enc")
                             },
                             shape = RoundedCornerShape(10.dp),
@@ -579,7 +579,7 @@ fun WalletConnectDialog(
                             Text("Trust", fontSize = 11.sp, color = NeonCyan)
                         }
                         OutlinedButton(
-                            onClick = { openExternalUrl("https://tataswap.onrender.com/dex.html?autoConnect=1") },
+                            onClick = { openExternalUrl("https://himexswap.onrender.com/dex.html?autoConnect=1") },
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier
                                 .weight(1f)

@@ -29,7 +29,7 @@ import com.example.ui.theme.*
 @Composable
 fun WebDexViewScreen() {
     val context = LocalContext.current
-    val liveDexUrl = "https://tataswap.onrender.com/dex.html?autoConnect=1"
+    val liveDexUrl = "https://himexswap.onrender.com/dex.html?autoConnect=1"
     val encodedDexUrl = remember { java.net.URLEncoder.encode(liveDexUrl, "UTF-8") }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
@@ -67,7 +67,7 @@ fun WebDexViewScreen() {
                         color = BnbGold
                     )
                     Text(
-                        text = "tataswap.onrender.com",
+                        text = "himexswap.onrender.com",
                         style = MaterialTheme.typography.labelSmall,
                         color = CryptoGreen
                     )
@@ -75,7 +75,7 @@ fun WebDexViewScreen() {
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedButton(
-                        onClick = { launchExternalUri("https://metamask.app.link/dapp/tataswap.onrender.com/dex.html?autoConnect=1") },
+                        onClick = { launchExternalUri("https://metamask.app.link/dapp/himexswap.onrender.com/dex.html?autoConnect=1") },
                         shape = RoundedCornerShape(8.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                     ) {

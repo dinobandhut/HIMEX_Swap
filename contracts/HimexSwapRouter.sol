@@ -83,6 +83,52 @@ contract HimexSwapRouter {
         amountETH = msg.value;
     }
 
+    function removeLiquidity(
+        address tokenA,
+        address tokenB,
+        uint24 feeTier,
+        uint256 liquidity,
+        uint256 amountAMin,
+        uint256 amountBMin,
+        address to,
+        uint256 deadline
+    ) public checkDeadline(deadline) returns (uint256 amountA, uint256 amountB) {
+        address pool = HimexSwapFactory(factory).getPool(tokenA, tokenB, feeTier);
+        require(pool != address(0), "HimexSwap: NO_POOL");
+        require(HimexSwapPool(pool).transferFrom(msg.sender, pool, liquidity), "HimexSwap: LP_TRANSFER_FAILED");
+
+        (uint256 amount0, uint256 amount1) = HimexSwapPool(pool).burn(to);
+        (address token0, ) = tokenA < tokenB ? (tokenA, tokenB) : (tokenB, tokenA);
+        (amountA, amountB) = tokenA == token0 ? (amount0, amount1) : (amount1, amount0);
+        require(amountA >= amountAMin, "HimexSwap: INSUFFICIENT_A_AMOUNT");
+        require(amountB >= amountBMin, "HimexSwap: INSUFFICIENT_B_AMOUNT");
+    }
+
+    function removeLiquidityETH(
+        address token,
+        uint24 feeTier,
+        uint256 liquidity,
+        uint256 amountTokenMin,
+        uint256 amountETHMin,
+        address to,
+        uint256 deadline
+    ) public checkDeadline(deadline) returns (uint256 amountToken, uint256 amountETH) {
+        (amountToken, amountETH) = removeLiquidity(
+            token,
+            WETH,
+            feeTier,
+            liquidity,
+            amountTokenMin,
+            amountETHMin,
+            address(this),
+            deadline
+        );
+        require(IERC20Minimal(token).transfer(to, amountToken), "HimexSwap: TRANSFER_TOKEN_FAILED");
+        IWETHMinimal(WETH).withdraw(amountETH);
+        (bool sent, ) = payable(to).call{value: amountETH}("");
+        require(sent, "HimexSwap: NATIVE_OUT_FAILED");
+    }
+
     function swapExactTokensForTokens(
         uint256 amountIn,
         uint256 amountOutMin,

@@ -653,18 +653,40 @@
             <option value="0.9">0.9% Fee</option>
           </select>
         </div>
+
+        <!-- Import Any Custom Token (0x...) -->
+        <div class="p-3 rounded-xl bg-[#0b0f17] border border-gray-800 space-y-2">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-bold text-cyan-300">Import Any Custom Token (ERC-20)</span>
+            <span class="text-gray-400">Active Chain</span>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="addLiqCustomAddr" type="text" placeholder="Paste token contract 0x..." class="flex-1 bg-[#0d111a] border border-gray-700 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none focus:border-cyan-400" />
+            <div class="flex gap-2">
+              <select id="addLiqCustomSlot" class="bg-[#0d111a] border border-gray-700 rounded-xl px-2.5 py-2 text-xs font-bold text-gray-200">
+                <option value="A">Set as A</option>
+                <option value="B" selected>Set as B</option>
+              </select>
+              <button type="button" onclick="importCustomTokenForLiquidity()" class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-300 text-xs font-extrabold whitespace-nowrap">Import Token</button>
+            </div>
+          </div>
+          <div id="addLiqCustomStatus" class="hidden text-[11px]"></div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label class="block text-[11px] text-gray-400 mb-1">Token A</label>
             <select id="addLiqTokenA" onchange="updateAddLiqBalanceLabels()" class="w-full bg-[#0d111a] border border-gray-700 rounded-xl p-2.5 text-xs font-bold text-yellow-400">
               <option value="NATIVE_HMX" selected>HMX (Native Coin)</option><option value="HMX">HMX (ERC-20)</option><option value="WHMX">WHMX (Wrapped)</option><option value="BNB">BNB</option><option value="USDT">USDT</option><option value="ETH">ETH</option><option value="POL">POL</option><option value="CORE">CORE</option><option value="CAKE">CAKE</option><option value="BTCB">BTCB</option>
             </select>
+            <div id="addLiqAddrHintA" class="text-[10px] text-gray-400 mt-1 px-1 truncate">Native Gas Coin</div>
           </div>
           <div>
             <label class="block text-[11px] text-gray-400 mb-1">Token B</label>
             <select id="addLiqTokenB" onchange="updateAddLiqBalanceLabels()" class="w-full bg-[#0d111a] border border-gray-700 rounded-xl p-2.5 text-xs font-bold text-emerald-400">
               <option value="USDT" selected>USDT</option><option value="NATIVE_HMX">HMX (Native Coin)</option><option value="HMX">HMX (ERC-20)</option><option value="WHMX">WHMX (Wrapped)</option><option value="BNB">BNB</option><option value="ETH">ETH</option><option value="POL">POL</option><option value="CORE">CORE</option><option value="CAKE">CAKE</option><option value="BTCB">BTCB</option>
             </select>
+            <div id="addLiqAddrHintB" class="text-[10px] text-gray-400 mt-1 px-1 truncate">--</div>
           </div>
         </div>
         <div class="space-y-1">
@@ -689,10 +711,64 @@
     <!-- 8. REMOVE LIQUIDITY -->
     <section id="page-remove-liq" class="dex-page hidden max-w-lg mx-auto">
       <div class="card-dark rounded-2xl p-6 space-y-4">
-        <h2 class="text-xl font-bold">Remove Liquidity</h2>
-        <label class="text-xs text-gray-400">Percentage to Withdraw: <span id="remPctLabel" class="text-yellow-400 font-bold">50%</span></label>
-        <input id="remLiqPct" type="range" min="1" max="100" value="50" oninput="document.getElementById('remPctLabel').innerText=this.value+'%'" class="w-full accent-yellow-400" />
-        <button onclick="submitRemoveLiquidity()" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-sm">Withdraw Liquidity</button>
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl font-bold">Remove Liquidity</h2>
+          <select id="remLiqFeeTier" onchange="refreshRemoveLiqPoolInfo()" class="bg-[#0d111a] border border-gray-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-cyan-300">
+            <option value="0.0075">0.0075% Fee</option>
+            <option value="0.0375">0.0375% Fee</option>
+            <option value="0.25">0.25% Fee</option>
+            <option value="0.3" selected>0.3% Fee (Pool)</option>
+            <option value="0.9">0.9% Fee</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1">Token A</label>
+            <select id="remLiqTokenA" onchange="refreshRemoveLiqPoolInfo()" class="w-full bg-[#0d111a] border border-gray-700 rounded-xl p-2.5 text-xs font-bold text-yellow-400">
+              <option value="NATIVE_HMX" selected>HMX (Native Coin)</option><option value="HMX">HMX (ERC-20)</option><option value="WHMX">WHMX (Wrapped)</option><option value="USDT">USDT</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1">Token B</label>
+            <select id="remLiqTokenB" onchange="refreshRemoveLiqPoolInfo()" class="w-full bg-[#0d111a] border border-gray-700 rounded-xl p-2.5 text-xs font-bold text-emerald-400">
+              <option value="USDT" selected>USDT</option><option value="NATIVE_HMX">HMX (Native Coin)</option><option value="HMX">HMX (ERC-20)</option><option value="WHMX">WHMX (Wrapped)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="remLiqPoolCard" class="p-3.5 rounded-xl bg-[#0b0f17] border border-gray-800 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-gray-400">Pool Contract</span>
+            <div class="flex items-center gap-2">
+              <span id="remLiqPoolAddrLabel" class="font-mono text-cyan-300">Checking...</span>
+              <button type="button" onclick="refreshRemoveLiqPoolInfo()" class="px-2 py-0.5 rounded bg-[#141b29] hover:bg-[#1e293b] text-[10px] font-bold text-white">&#8635; Refresh</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-gray-400">Your LP Balance</span>
+            <span id="remLiqLpBalLabel" class="font-extrabold text-yellow-400">--</span>
+          </div>
+          <div class="flex items-center justify-between pt-1.5 border-t border-gray-800">
+            <span class="text-gray-400">Estimated Receive</span>
+            <span id="remLiqEstOutLabel" class="font-bold text-emerald-400">--</span>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs text-gray-400">
+            <span>Percentage to Withdraw: <span id="remPctLabel" class="text-yellow-400 font-bold">50%</span></span>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="setRemLiqPct(25)" class="px-2 py-0.5 rounded bg-[#141b29] hover:bg-[#1f293d] text-[11px] font-bold text-gray-200">25%</button>
+              <button type="button" onclick="setRemLiqPct(50)" class="px-2 py-0.5 rounded bg-[#141b29] hover:bg-[#1f293d] text-[11px] font-bold text-gray-200">50%</button>
+              <button type="button" onclick="setRemLiqPct(75)" class="px-2 py-0.5 rounded bg-[#141b29] hover:bg-[#1f293d] text-[11px] font-bold text-gray-200">75%</button>
+              <button type="button" onclick="setRemLiqPct(100)" class="px-2 py-0.5 rounded bg-[#141b29] hover:bg-[#1f293d] text-[11px] font-bold text-gray-200">Max</button>
+            </div>
+          </div>
+          <input id="remLiqPct" type="range" min="1" max="100" value="50" oninput="onRemLiqSliderChange(this.value)" class="w-full accent-yellow-400" />
+        </div>
+
+        <button id="remLiqSubmitBtn" onclick="submitRemoveLiquidity()" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-sm">Withdraw Liquidity</button>
         <div id="remLiqNotice" class="hidden text-xs text-center text-amber-300"></div>
       </div>
     </section>

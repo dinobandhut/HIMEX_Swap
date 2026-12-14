@@ -353,7 +353,7 @@ class Web3RpcClient {
         limit: Int = 48,
         basePriceUsd: Double = 1.0,
         quotePriceUsd: Double = 1.0,
-        backendBaseUrl: String = "https://tataswap.onrender.com"
+        backendBaseUrl: String = "https://himexswap.onrender.com"
     ): Result<com.example.data.model.PairOhlcHistory> = withContext(Dispatchers.IO) {
         val base = baseSymbol.trim().uppercase()
         val quote = quoteSymbol.trim().uppercase()
@@ -539,7 +539,7 @@ class Web3RpcClient {
 
     suspend fun fetchBridgeTransfers(
         sender: String?,
-        backendBaseUrl: String = "https://tataswap.onrender.com"
+        backendBaseUrl: String = "https://himexswap.onrender.com"
     ): Result<Pair<Boolean, List<com.example.data.model.BridgeTransferRecord>>> = withContext(Dispatchers.IO) {
         try {
             val base = backendBaseUrl.trimEnd('/')
@@ -567,7 +567,7 @@ class Web3RpcClient {
         destSymbol: String,
         amountIn: Double,
         sourceTxHash: String,
-        backendBaseUrl: String = "https://tataswap.onrender.com"
+        backendBaseUrl: String = "https://himexswap.onrender.com"
     ): Result<com.example.data.model.BridgeTransferRecord> = withContext(Dispatchers.IO) {
         try {
             val payload = JSONObject().apply {
@@ -592,7 +592,7 @@ class Web3RpcClient {
 
     suspend fun refreshBridgeStatus(
         bridgeId: String,
-        backendBaseUrl: String = "https://tataswap.onrender.com"
+        backendBaseUrl: String = "https://himexswap.onrender.com"
     ): Result<com.example.data.model.BridgeTransferRecord> = withContext(Dispatchers.IO) {
         try {
             val encoded = java.net.URLEncoder.encode(bridgeId, "UTF-8")

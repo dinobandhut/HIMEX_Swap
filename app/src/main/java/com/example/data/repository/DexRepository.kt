@@ -228,11 +228,11 @@ class DexRepository(
     }
 
     fun buildWalletDappDeepLink(walletType: String): String {
-        val targetUrl = "https://tataswap.onrender.com/dex.html?autoConnect=1"
+        val targetUrl = "https://himexswap.onrender.com/dex.html?autoConnect=1"
         val encodedUrl = java.net.URLEncoder.encode(targetUrl, "UTF-8")
-        val encodedOrigin = java.net.URLEncoder.encode("https://tataswap.onrender.com", "UTF-8")
+        val encodedOrigin = java.net.URLEncoder.encode("https://himexswap.onrender.com", "UTF-8")
         return when (walletType.lowercase()) {
-            "metamask" -> "https://metamask.app.link/dapp/tataswap.onrender.com/dex.html?autoConnect=1"
+            "metamask" -> "https://metamask.app.link/dapp/himexswap.onrender.com/dex.html?autoConnect=1"
             "trust" -> "https://link.trustwallet.com/open_url?coin_id=60&url=$encodedUrl"
             "coinbase" -> "https://go.cb-w.com/dapp?cb_url=$encodedUrl"
             "binance" -> "bnc://app.binance.com/cedefi/browser?url=$encodedUrl"
@@ -692,7 +692,7 @@ class DexRepository(
     }
 
     fun buildBridgeWebDeepLink(walletType: String = "metamask"): String {
-        val targetUrl = "https://tataswap.onrender.com/dex.html#bridge"
+        val targetUrl = "https://himexswap.onrender.com/dex.html#bridge"
         val encodedUrl = java.net.URLEncoder.encode(targetUrl, "UTF-8")
         return when (walletType.lowercase()) {
             "trust" -> "https://link.trustwallet.com/open_url?coin_id=60&url=$encodedUrl"
@@ -702,7 +702,7 @@ class DexRepository(
             }
             "coinbase" -> "https://go.cb-w.com/dapp?cb_url=$encodedUrl"
             "safepal" -> "https://link.safepal.io/dapp?url=$encodedUrl"
-            else -> "https://metamask.app.link/dapp/tataswap.onrender.com/dex.html#bridge"
+            else -> "https://metamask.app.link/dapp/himexswap.onrender.com/dex.html#bridge"
         }
     }
 

@@ -218,16 +218,32 @@ fun RemoveLiquidityScreen(
             }
         }
 
+        if (pool.userSharePercent <= 0.0) {
+            Text(
+                text = "You currently have 0% LP share in this pool. Supply liquidity first to withdraw.",
+                style = MaterialTheme.typography.bodySmall,
+                color = WarningAmber
+            )
+        }
+
         Button(
             onClick = { onRemoveLiquidity(pool.id, selectedPercent) },
-            colors = ButtonDefaults.buttonColors(containerColor = CryptoRed),
+            enabled = pool.userSharePercent > 0.0,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = CryptoRed,
+                disabledContainerColor = DarkSurfaceElevated,
+                disabledContentColor = TextSecondary
+            ),
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp)
                 .testTag("remove_liquidity_confirm_button")
         ) {
-            Text("Confirm Removal", fontWeight = FontWeight.Bold)
+            Text(
+                text = if (pool.userSharePercent > 0.0) "Confirm Removal" else "No LP Share to Remove",
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }

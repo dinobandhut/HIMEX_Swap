@@ -17,8 +17,13 @@ contract HimexSwapPool {
     uint112 private reserve1;
     uint32 private blockTimestampLast;
 
+    string public constant name = "HIMEX Swap LP";
+    string public constant symbol = "HMX-LP";
+    uint8 public constant decimals = 18;
+
     uint256 public totalSupply;
     mapping(address => uint256) public balanceOf;
+    mapping(address => mapping(address => uint256)) public allowance;
 
     uint256 private _locked = 1;
     modifier nonReentrant() {
@@ -28,6 +33,8 @@ contract HimexSwapPool {
         _locked = 1;
     }
 
+    event Approval(address indexed owner, address indexed spender, uint256 value);
+    event Transfer(address indexed from, address indexed to, uint256 value);
     event Mint(address indexed sender, uint256 amount0, uint256 amount1);
     event Burn(address indexed sender, uint256 amount0, uint256 amount1, address indexed to);
     event Swap(
@@ -45,6 +52,34 @@ contract HimexSwapPool {
         token0 = _token0;
         token1 = _token1;
         feeTier = _feeTier;
+    }
+
+    function approve(address spender, uint256 value) external returns (bool) {
+        allowance[msg.sender][spender] = value;
+        emit Approval(msg.sender, spender, value);
+        return true;
+    }
+
+    function transfer(address to, uint256 value) external returns (bool) {
+        return _transferLP(msg.sender, to, value);
+    }
+
+    function transferFrom(address from, address to, uint256 value) external returns (bool) {
+        uint256 allowed = allowance[from][msg.sender];
+        if (allowed != type(uint256).max) {
+            require(allowed >= value, "HimexSwap: insufficient LP allowance");
+            allowance[from][msg.sender] = allowed - value;
+        }
+        return _transferLP(from, to, value);
+    }
+
+    function _transferLP(address from, address to, uint256 value) internal returns (bool) {
+        require(to != address(0), "HimexSwap: zero LP recipient");
+        require(balanceOf[from] >= value, "HimexSwap: insufficient LP balance");
+        balanceOf[from] -= value;
+        balanceOf[to] += value;
+        emit Transfer(from, to, value);
+        return true;
     }
 
     function getReserves() public view returns (uint112 _reserve0, uint112 _reserve1, uint32 _blockTimestampLast) {
@@ -74,12 +109,24 @@ contract HimexSwapPool {
         totalSupply += liquidity;
 
         _update(balance0, balance1);
+        emit Transfer(address(0), to, liquidity);
         emit Mint(msg.sender, amount0, amount1);
     }
 
     function burn(address to) external nonReentrant returns (uint256 amount0, uint256 amount1) {
-        uint256 liquidity = balanceOf[address(this)];
-        require(liquidity > 0 && totalSupply > 0, "HimexSwap: insufficient liquidity burned");
+        if (balanceOf[address(this)] > 0) {
+            return _burnFrom(address(this), balanceOf[address(this)], to);
+        }
+        return _burnFrom(msg.sender, balanceOf[msg.sender], to);
+    }
+
+    function burnLiquidity(uint256 liquidity, address to) external nonReentrant returns (uint256 amount0, uint256 amount1) {
+        return _burnFrom(msg.sender, liquidity, to);
+    }
+
+    function _burnFrom(address holder, uint256 liquidity, address to) internal returns (uint256 amount0, uint256 amount1) {
+        require(to != address(0), "HimexSwap: zero recipient");
+        require(liquidity > 0 && totalSupply > 0 && balanceOf[holder] >= liquidity, "HimexSwap: insufficient liquidity burned");
         uint256 balance0 = IERC20Minimal(token0).balanceOf(address(this));
         uint256 balance1 = IERC20Minimal(token1).balanceOf(address(this));
 
@@ -87,13 +134,14 @@ contract HimexSwapPool {
         amount1 = (liquidity * balance1) / totalSupply;
         require(amount0 > 0 && amount1 > 0, "HimexSwap: insufficient liquidity burned");
 
-        balanceOf[address(this)] -= liquidity;
+        balanceOf[holder] -= liquidity;
         totalSupply -= liquidity;
 
         require(IERC20Minimal(token0).transfer(to, amount0), "HimexSwap: transfer 0 failed");
         require(IERC20Minimal(token1).transfer(to, amount1), "HimexSwap: transfer 1 failed");
 
         _update(IERC20Minimal(token0).balanceOf(address(this)), IERC20Minimal(token1).balanceOf(address(this)));
+        emit Transfer(holder, address(0), liquidity);
         emit Burn(msg.sender, amount0, amount1, to);
     }
 

@@ -414,7 +414,7 @@ internal fun WalletConnectPairingBridge(
                     },
                     "AndroidWcBridge"
                 )
-                loadDataWithBaseURL("https://tataswap.onrender.com", bridgeHtml, "text/html", "UTF-8", null)
+                loadDataWithBaseURL("https://himexswap.onrender.com", bridgeHtml, "text/html", "UTF-8", null)
             }
         },
         modifier = Modifier
@@ -474,7 +474,7 @@ private fun buildWalletConnectBridgeHtml(projectId: String): String = """
         metadata: {
           name: "HIMEX Swap DEX",
           description: "Multi-Chain Non-Custodial EVM DEX on HIMEX Smart Chain",
-          url: "https://tataswap.onrender.com",
+          url: "https://himexswap.onrender.com",
           icons: ["https://gateway.pinata.cloud/ipfs/bafkreibo2rh25mov53dumr4ddpwdseal3sov3gq7f6t7zdojmxv266nhgy"]
         }
       });
