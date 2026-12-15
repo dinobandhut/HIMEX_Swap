@@ -37,7 +37,7 @@ class DexRepository(
             com.example.BuildConfig.TATASWAP_POOL_ADDRESS
                 .takeIf { it.isNotBlank() && !it.equals("0xf0aefa9407a0181390653d99f4a7b9d489884028", ignoreCase = true) }
                 ?: "0x511351296219cdE1CF143eEc5f5800B0bA193BCE"
-        const val TATASWAP_ROUTER_ADDRESS: String = "0x17dc53C8808f11e2705A4B73179168F87ED718d2"
+        const val TATASWAP_ROUTER_ADDRESS: String = "0xc5b708fAF468eCFB7De380F4ae5DB112065FfB7a"
         const val OFFICIAL_WHMX_ADDRESS: String = "0xE5af504d76F0633f1aad461007BD97C3DF234549"
         const val OFFICIAL_LISTING_FEE_ADDRESS: String = "0x1745C4791C3cDe6a4573CDAb4f96DB0395fcB1Cf"
         const val OFFICIAL_FEE_MANAGER_ADDRESS: String = "0x0c195247697eaD9F1a4c4F523c1806FEAde19101"

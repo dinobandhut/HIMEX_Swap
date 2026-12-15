@@ -48,7 +48,7 @@ class ExampleUnitTest {
         assertEquals("0x3f48248FFE235a5205d1D781fB6c852c71fc1556", repo.protocolStats.value.officialFeeReceiverWallet)
         assertEquals("0x4c63018CFaD35142a42A857Ee79eD9151ded019A", repo.protocolStats.value.officialFactoryAddress)
         assertEquals("0x511351296219cdE1CF143eEc5f5800B0bA193BCE", repo.protocolStats.value.officialPoolAddress)
-        assertEquals("0x17dc53C8808f11e2705A4B73179168F87ED718d2", repo.protocolStats.value.officialRouterAddress)
+        assertEquals("0xc5b708fAF468eCFB7De380F4ae5DB112065FfB7a", repo.protocolStats.value.officialRouterAddress)
         assertEquals("0x4F17341560736050a036384c1D929026f44D5209", repo.protocolStats.value.officialBridgeVaultAddress)
         assertEquals(5.0, repo.protocolStats.value.officialListingFeeUsdt, 0.001)
         assertEquals("0x3F6208Bf4649cD73FeC075c6e8d2DE0085f93A5e", repo.tokens.value.first { it.symbol == "HMX" }.address)

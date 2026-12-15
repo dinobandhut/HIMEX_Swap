@@ -62,7 +62,7 @@ const OFFICIAL_FEE_RECEIVER = "0x3f48248FFE235a5205d1D781fB6c852c71fc1556";
 const OFFICIAL_OWNER_WALLET = "0x3f48248FFE235a5205d1D781fB6c852c71fc1556";
 const OFFICIAL_FACTORY_ADDRESS = "0x4c63018CFaD35142a42A857Ee79eD9151ded019A";
 const OFFICIAL_POOL_ADDRESS = "0x511351296219cdE1CF143eEc5f5800B0bA193BCE";
-const OFFICIAL_ROUTER_ADDRESS = "0x17dc53C8808f11e2705A4B73179168F87ED718d2";
+const OFFICIAL_ROUTER_ADDRESS = "0xc5b708fAF468eCFB7De380F4ae5DB112065FfB7a";
 const OFFICIAL_WHMX_ADDRESS = "0xE5af504d76F0633f1aad461007BD97C3DF234549";
 const OFFICIAL_LISTING_FEE_ADDRESS = "0x1745C4791C3cDe6a4573CDAb4f96DB0395fcB1Cf";
 const OFFICIAL_FEE_MANAGER_ADDRESS = "0x0c195247697eaD9F1a4c4F523c1806FEAde19101";
@@ -212,6 +212,7 @@ const _rawStoredRouter = (localStorage.getItem("tataswap_router_addr") || "").tr
 const _isStaleRouter =
   _rawStoredRouter.toLowerCase() === "0xc621b4d0456e83a9a89541b366d0cdbcde35a2ee" ||
   _rawStoredRouter.toLowerCase() === "0x5a6d48dea74a24c2673db1a03d5a14524990b056" ||
+  _rawStoredRouter.toLowerCase() === "0x17dc53c8808f11e2705a4b73179168f87ed718d2" ||
   _rawStoredRouter.toLowerCase() === OFFICIAL_FACTORY_ADDRESS.toLowerCase() ||
   _rawStoredRouter.toLowerCase() === "0xf3e14630fd3e2d710091518ebdca57173e054984" ||
   _rawStoredRouter.toLowerCase() === "0x6f04da57c7ec4de6627e754c3379e484399505d2";
@@ -614,7 +615,7 @@ async function syncFromBackend() {
       }
       if (cfg?.contracts?.router) {
         const storedR = (localStorage.getItem("tataswap_router_addr") || "").trim().toLowerCase();
-        if (!storedR || storedR === "0xc621b4d0456e83a9a89541b366d0cdbcde35a2ee" || storedR === "0x5a6d48dea74a24c2673db1a03d5a14524990b056") {
+        if (!storedR || storedR === "0xc621b4d0456e83a9a89541b366d0cdbcde35a2ee" || storedR === "0x5a6d48dea74a24c2673db1a03d5a14524990b056" || storedR === "0x17dc53c8808f11e2705a4b73179168f87ed718d2") {
           routerAddressCache = cfg.contracts.router;
           localStorage.setItem("tataswap_router_addr", cfg.contracts.router);
         }
@@ -2489,6 +2490,7 @@ function getContractConfig() {
     routerLow === "0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb" ||
     routerLow === "0xafde735ca2943a7f6bd46bf751332c5ef508b381" ||
     routerLow === "0x5a6d48dea74a24c2673db1a03d5a14524990b056" ||
+    routerLow === "0x17dc53c8808f11e2705a4b73179168f87ed718d2" ||
     routerLow === "0xf3e14630fd3e2d710091518ebdca57173e054984" ||
     routerLow === OFFICIAL_FACTORY_ADDRESS.toLowerCase() ||
     routerLow === "0x6f04da57c7ec4de6627e754c3379e484399505d2";
