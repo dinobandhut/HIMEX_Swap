@@ -83,7 +83,11 @@ class DexRepository(
             officialPoolAddress = TATASWAP_POOL_ADDRESS,
             officialRouterAddress = TATASWAP_ROUTER_ADDRESS,
             officialBridgeVaultAddress = OFFICIAL_BRIDGE_VAULT_HIMEX,
+            officialListingFeeAddress = OFFICIAL_LISTING_FEE_ADDRESS,
+            officialFeeManagerAddress = OFFICIAL_FEE_MANAGER_ADDRESS,
             officialListingFeeUsdt = 5.0,
+            officialSwapFeePercent = 0.25,
+            officialBridgeFeePercent = 0.10,
             isEmergencyPaused = false
         )
     )
@@ -298,24 +302,27 @@ class DexRepository(
             (it.tokenA.symbol == tokenOut.symbol && it.tokenB.symbol == tokenIn.symbol)
         }
 
+        val configuredSwapFeePct = _protocolStats.value.officialSwapFeePercent.coerceIn(0.0, 1.0)
         val rate = if (pool != null) {
             val isAIn = pool.tokenA.symbol == tokenIn.symbol
             val rIn = if (isAIn) pool.reserveA else pool.reserveB
             val rOut = if (isAIn) pool.reserveB else pool.reserveA
-            // Constant Product AMM formula: dy = (rOut * dx * 0.997) / (rIn + dx * 0.997)
+            // Constant Product AMM formula: dy = (rOut * dx * (1 - fee)) / (rIn + dx * (1 - fee))
             val feeMultiplier = 1.0 - (pool.feeTierPercent / 100.0)
             val dxWithFee = amountIn * feeMultiplier
             val dy = (rOut * dxWithFee) / (rIn + dxWithFee)
             dy / amountIn
         } else {
             // Multi-hop / USD pricing fallback
-            if (tokenOut.priceUsd > 0) (tokenIn.priceUsd / tokenOut.priceUsd) * 0.997 else 1.0
+            val fallbackMul = 1.0 - (configuredSwapFeePct / 100.0)
+            if (tokenOut.priceUsd > 0) (tokenIn.priceUsd / tokenOut.priceUsd) * fallbackMul else 1.0
         }
 
         val amountOut = amountIn * rate
         val priceImpact = ((amountIn * tokenIn.priceUsd) / (pool?.tvlUsd ?: 1_000_000.0) * 100.0).coerceIn(0.01, 8.5)
         val minimumReceived = amountOut * (1.0 - (slippagePercent / 100.0))
-        val totalFee = amountIn * 0.003
+        val effectiveFeeFraction = (pool?.feeTierPercent ?: configuredSwapFeePct) / 100.0
+        val totalFee = amountIn * effectiveFeeFraction
         val lpFee = totalFee * 0.8 // 80% to LPs
         val protocolFee = totalFee * 0.2 // 20% to Protocol Treasury
 
@@ -627,6 +634,14 @@ class DexRepository(
         _protocolStats.update { it.copy(officialListingFeeUsdt = newFeeUsdt.coerceAtLeast(0.0)) }
     }
 
+    fun updateSwapFeePercent(newFeePercent: Double) {
+        _protocolStats.update { it.copy(officialSwapFeePercent = newFeePercent.coerceIn(0.0, 1.0)) }
+    }
+
+    fun updateBridgeFeePercent(newFeePercent: Double) {
+        _protocolStats.update { it.copy(officialBridgeFeePercent = newFeePercent.coerceIn(0.0, 5.0)) }
+    }
+
     fun updateFeeReceiverWallet(newReceiver: String) {
         if (newReceiver.startsWith("0x") && newReceiver.length == 42) {
             _protocolStats.update { it.copy(officialFeeReceiverWallet = newReceiver) }
@@ -656,7 +671,7 @@ class DexRepository(
         if (sourceNetwork.id == destNetwork.id || amountIn <= 0.0) return null
         val pIn = tokenUsdPriceForBridge(sourceToken.symbol)
         val pOut = tokenUsdPriceForBridge(destToken.symbol)
-        val feePercent = if (isAppOwnerWallet(_connectedWallet.value)) 0.0 else 0.10
+        val feePercent = if (isAppOwnerWallet(_connectedWallet.value)) 0.0 else _protocolStats.value.officialBridgeFeePercent
         val feeAmount = amountIn * (feePercent / 100.0)
         val netIn = (amountIn - feeAmount).coerceAtLeast(0.0)
         val amountOut = if (pOut > 0.0) (netIn * pIn) / pOut else netIn

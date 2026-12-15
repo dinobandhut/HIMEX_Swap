@@ -175,15 +175,21 @@ fun AdminDashboardScreen(
     isOwnerConnected: Boolean,
     onConnectWallet: (String) -> Unit,
     onUpdateListingFee: (Double) -> Unit,
+    onUpdateSwapFeePercent: (Double) -> Unit = {},
+    onUpdateBridgeFeePercent: (Double) -> Unit = {},
     onUpdateFeeReceiver: (String) -> Unit,
     onToggleEmergencyPause: () -> Unit,
     onToggleTokenVerification: (String) -> Unit
 ) {
     val clipboardManager = LocalClipboardManager.current
     var showFeeDialog by remember { mutableStateOf(false) }
+    var showSwapFeeDialog by remember { mutableStateOf(false) }
+    var showBridgeFeeDialog by remember { mutableStateOf(false) }
     var showReceiverDialog by remember { mutableStateOf(false) }
-    var newFeeStr by remember { mutableStateOf("${stats.officialListingFeeUsdt}") }
-    var newReceiverStr by remember { mutableStateOf(stats.officialFeeReceiverWallet) }
+    var newFeeStr by remember(stats.officialListingFeeUsdt) { mutableStateOf("${stats.officialListingFeeUsdt}") }
+    var newSwapFeeStr by remember(stats.officialSwapFeePercent) { mutableStateOf("${stats.officialSwapFeePercent}") }
+    var newBridgeFeeStr by remember(stats.officialBridgeFeePercent) { mutableStateOf("${stats.officialBridgeFeePercent}") }
+    var newReceiverStr by remember(stats.officialFeeReceiverWallet) { mutableStateOf(stats.officialFeeReceiverWallet) }
 
     // Owner Watch-Only controls state
     var watchOnlyAddress by remember { mutableStateOf("") }
@@ -448,6 +454,52 @@ fun AdminDashboardScreen(
                             Icon(Icons.Default.ContentCopy, contentDescription = "Copy HimexSwapBridgeVault Address", tint = BnbGold, modifier = Modifier.size(18.dp))
                         }
                     }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("HIMEX Listing Fee Contract", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                            Text(
+                                text = stats.officialListingFeeAddress,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary,
+                                maxLines = 1
+                            )
+                        }
+                        IconButton(
+                            onClick = { clipboardManager.setText(AnnotatedString(stats.officialListingFeeAddress)) },
+                            modifier = Modifier.minimumInteractiveComponentSize()
+                        ) {
+                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy ListingFee Address", tint = TextPrimary, modifier = Modifier.size(18.dp))
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("HIMEX Fee Manager Contract", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                            Text(
+                                text = stats.officialFeeManagerAddress,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Bold,
+                                color = NeonCyan,
+                                maxLines = 1
+                            )
+                        }
+                        IconButton(
+                            onClick = { clipboardManager.setText(AnnotatedString(stats.officialFeeManagerAddress)) },
+                            modifier = Modifier.minimumInteractiveComponentSize()
+                        ) {
+                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy FeeManager Address", tint = NeonCyan, modifier = Modifier.size(18.dp))
+                        }
+                    }
                 }
             }
         }
@@ -577,12 +629,65 @@ fun AdminDashboardScreen(
                             Text("${stats.officialListingFeeUsdt} USDT", fontWeight = FontWeight.Bold, color = BnbGold, fontSize = 18.sp)
                         }
                         OutlinedButton(
-                            onClick = { showFeeDialog = true },
+                            onClick = {
+                                newFeeStr = "${stats.officialListingFeeUsdt}"
+                                showFeeDialog = true
+                            },
                             shape = RoundedCornerShape(8.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = BnbGold),
                             modifier = Modifier.testTag("admin_change_fee_button")
                         ) {
                             Text("Change Fee")
+                        }
+                    }
+
+                    HorizontalDivider(color = DarkSurfaceBorder)
+
+                    // Swap Fee setting
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Text("Default Swap Fee (Max 1.00%)", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                            Text("${"%.2f".format(stats.officialSwapFeePercent)}%", fontWeight = FontWeight.Bold, color = NeonCyan, fontSize = 18.sp)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                newSwapFeeStr = "${stats.officialSwapFeePercent}"
+                                showSwapFeeDialog = true
+                            },
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = NeonCyan),
+                            modifier = Modifier.testTag("admin_change_swap_fee_button")
+                        ) {
+                            Text("Edit Swap Fee")
+                        }
+                    }
+
+                    HorizontalDivider(color = DarkSurfaceBorder)
+
+                    // Bridge Fee setting
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Text("Cross-Chain Bridge Fee (Max 5.00%)", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                            Text("${"%.2f".format(stats.officialBridgeFeePercent)}%", fontWeight = FontWeight.Bold, color = CryptoGreen, fontSize = 18.sp)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                newBridgeFeeStr = "${stats.officialBridgeFeePercent}"
+                                showBridgeFeeDialog = true
+                            },
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = CryptoGreen),
+                            modifier = Modifier.testTag("admin_change_bridge_fee_button")
+                        ) {
+                            Text("Edit Bridge Fee")
                         }
                     }
 
@@ -599,7 +704,10 @@ fun AdminDashboardScreen(
                             Text("${stats.officialFeeReceiverWallet.take(8)}...${stats.officialFeeReceiverWallet.takeLast(6)}", fontWeight = FontWeight.Bold, color = TextPrimary)
                         }
                         OutlinedButton(
-                            onClick = { showReceiverDialog = true },
+                            onClick = {
+                                newReceiverStr = stats.officialFeeReceiverWallet
+                                showReceiverDialog = true
+                            },
                             shape = RoundedCornerShape(8.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = NeonCyan)
                         ) {
@@ -760,6 +868,92 @@ fun AdminDashboardScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showReceiverDialog = false }) { Text("Cancel", color = TextSecondary) }
+            }
+        )
+    }
+
+    if (showSwapFeeDialog) {
+        AlertDialog(
+            onDismissRequest = { showSwapFeeDialog = false },
+            containerColor = DarkSurface,
+            title = { Text("Update Protocol Swap Fee (%)", color = TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Enter default swap fee percentage (0.00% to 1.00%):", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    OutlinedTextField(
+                        value = newSwapFeeStr,
+                        onValueChange = { newSwapFeeStr = it },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = NeonCyan,
+                            unfocusedBorderColor = DarkSurfaceBorder,
+                            focusedTextColor = TextPrimary,
+                            unfocusedTextColor = TextPrimary
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val fee = newSwapFeeStr.toDoubleOrNull()
+                        if (fee != null && fee in 0.0..1.0) {
+                            onUpdateSwapFeePercent(fee)
+                        }
+                        showSwapFeeDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = Color.Black)
+                ) {
+                    Text("Save Swap Fee", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSwapFeeDialog = false }) { Text("Cancel", color = TextSecondary) }
+            }
+        )
+    }
+
+    if (showBridgeFeeDialog) {
+        AlertDialog(
+            onDismissRequest = { showBridgeFeeDialog = false },
+            containerColor = DarkSurface,
+            title = { Text("Update Bridge Fee (%)", color = TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Enter cross-chain bridge fee percentage (0.00% to 5.00%):", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    OutlinedTextField(
+                        value = newBridgeFeeStr,
+                        onValueChange = { newBridgeFeeStr = it },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = CryptoGreen,
+                            unfocusedBorderColor = DarkSurfaceBorder,
+                            focusedTextColor = TextPrimary,
+                            unfocusedTextColor = TextPrimary
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val fee = newBridgeFeeStr.toDoubleOrNull()
+                        if (fee != null && fee in 0.0..5.0) {
+                            onUpdateBridgeFeePercent(fee)
+                        }
+                        showBridgeFeeDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = CryptoGreen, contentColor = Color.Black)
+                ) {
+                    Text("Save Bridge Fee", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBridgeFeeDialog = false }) { Text("Cancel", color = TextSecondary) }
             }
         )
     }

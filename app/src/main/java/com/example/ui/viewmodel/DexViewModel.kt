@@ -569,6 +569,35 @@ class DexViewModel(
         }
     }
 
+    fun updateSwapFeePercent(newFeePercent: Double) {
+        if (!repository.isAppOwnerWallet(connectedWallet.value)) return
+        val clamped = newFeePercent.coerceIn(0.0, 1.0)
+        repository.updateSwapFeePercent(clamped)
+        _swapState.value?.let { curr ->
+            val parsed = curr.amountIn.toDoubleOrNull() ?: 0.0
+            if (parsed > 0.0) {
+                val q = repository.calculateSwapQuote(curr.tokenIn, curr.tokenOut, parsed, curr.slippagePercent)
+                _swapState.value = curr.copy(
+                    amountOut = q?.let { "%.4f".format(it.amountOut) } ?: curr.amountOut,
+                    quote = q
+                )
+            }
+        }
+        viewModelScope.launch {
+            _snackbarMessage.emit("Protocol Swap Fee updated to ${"%.2f".format(clamped)}%")
+        }
+    }
+
+    fun updateBridgeFeePercent(newFeePercent: Double) {
+        if (!repository.isAppOwnerWallet(connectedWallet.value)) return
+        val clamped = newFeePercent.coerceIn(0.0, 5.0)
+        repository.updateBridgeFeePercent(clamped)
+        recalcBridgeQuote()
+        viewModelScope.launch {
+            _snackbarMessage.emit("Bridge Fee updated to ${"%.2f".format(clamped)}%")
+        }
+    }
+
     fun updateFeeReceiver(newAddr: String) {
         if (!repository.isAppOwnerWallet(connectedWallet.value)) return
         repository.updateFeeReceiverWallet(newAddr)

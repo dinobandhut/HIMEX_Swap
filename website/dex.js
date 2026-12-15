@@ -211,6 +211,51 @@ if (_isStaleRouter || !_rawStoredRouter) {
   try { localStorage.setItem("tataswap_router_addr", routerAddressCache); } catch {}
 }
 
+let feeManagerAddressCache = (localStorage.getItem("tataswap_feemanager_addr") || "").trim() || OFFICIAL_FEE_MANAGER_ADDRESS;
+let bridgeVaultAddressCache = (localStorage.getItem("tataswap_bridge_vault_addr") || "").trim() || OFFICIAL_BRIDGE_VAULT_HIMEX;
+
+const ADMIN_FEE_STORAGE_KEY = "himex_admin_fee_overrides";
+function loadAdminFeeOverrides() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ADMIN_FEE_STORAGE_KEY) || "null");
+    if (raw && typeof raw === "object") {
+      return {
+        listingFeeUsdt: Number.isFinite(Number(raw.listingFeeUsdt)) && Number(raw.listingFeeUsdt) >= 0 ? Number(raw.listingFeeUsdt) : 5.0,
+        swapFeePct: Number.isFinite(Number(raw.swapFeePct)) && Number(raw.swapFeePct) >= 0 && Number(raw.swapFeePct) <= 1 ? Number(raw.swapFeePct) : 0.25,
+        bridgeFeePct: Number.isFinite(Number(raw.bridgeFeePct)) && Number(raw.bridgeFeePct) >= 0 && Number(raw.bridgeFeePct) <= 5 ? Number(raw.bridgeFeePct) : 0.10,
+        bridgeFeeCustomized: Boolean(raw.bridgeFeeCustomized),
+        feeReceiver: /^0x[a-fA-F0-9]{40}$/.test(String(raw.feeReceiver || "").trim()) ? String(raw.feeReceiver).trim() : OFFICIAL_FEE_RECEIVER
+      };
+    }
+  } catch {}
+  return {
+    listingFeeUsdt: 5.0,
+    swapFeePct: 0.25,
+    bridgeFeePct: 0.10,
+    bridgeFeeCustomized: false,
+    feeReceiver: OFFICIAL_FEE_RECEIVER
+  };
+}
+let adminFeeState = loadAdminFeeOverrides();
+function persistAdminFeeOverrides() {
+  try { localStorage.setItem(ADMIN_FEE_STORAGE_KEY, JSON.stringify(adminFeeState)); } catch {}
+}
+function getEffectiveListingFeeUsdt() {
+  return Number.isFinite(adminFeeState.listingFeeUsdt) && adminFeeState.listingFeeUsdt >= 0 ? adminFeeState.listingFeeUsdt : 5.0;
+}
+function getEffectiveSwapFeePct() {
+  return Number.isFinite(adminFeeState.swapFeePct) && adminFeeState.swapFeePct >= 0 && adminFeeState.swapFeePct <= 1 ? adminFeeState.swapFeePct : 0.25;
+}
+function getEffectiveBridgeFeeBps() {
+  if (adminFeeState.bridgeFeeCustomized) {
+    return Math.max(0, Math.min(500, Math.round((adminFeeState.bridgeFeePct || 0) * 100)));
+  }
+  return Number.isFinite(Number(bridgeConfigCache?.feeBps)) ? Number(bridgeConfigCache.feeBps) : Math.round((adminFeeState.bridgeFeePct || 0.10) * 100);
+}
+function getEffectiveFeeReceiver() {
+  return /^0x[a-fA-F0-9]{40}$/.test(adminFeeState.feeReceiver || "") ? adminFeeState.feeReceiver : OFFICIAL_FEE_RECEIVER;
+}
+
 // HIMEX Swap ConnectWalletModal + EIP-6963 state
 let forceWalletPicker = false;
 let expandedWalletId = null;
@@ -382,24 +427,43 @@ function updateWalletHeaderUi() {
     openPage("swap");
   }
   updateListingFeeUi();
+  applyEffectiveFeeUi();
   updateCreatePoolActionUi();
   const recEl = document.getElementById("bridgeRecipient");
   if (recEl && walletAddress) recEl.value = walletAddress;
   recalcBridge();
-  if (isOwner) renderAdminBridgeRelayerQueue();
+  if (isOwner) {
+    renderAdminFeeControls();
+    renderAdminBridgeRelayerQueue();
+  }
 }
 
 function updateListingFeeUi() {
   const isOwner = isOwnerWalletConnected();
+  const feeUsdt = getEffectiveListingFeeUsdt();
+  const feeStr = feeUsdt.toFixed(2);
+  const shortFee = Number.isInteger(feeUsdt) ? String(feeUsdt) : feeStr;
+  const receiver = getEffectiveFeeReceiver();
+
   const feeText = document.getElementById("listFeeAmountText");
   const ownerBadge = document.getElementById("listOwnerBadge");
   const submitBtn = document.getElementById("listSubmitBtn");
   const feeBox = document.getElementById("listFeeBox");
+  const receiverEl = document.getElementById("listFeeReceiverText");
+  const introEl = document.getElementById("listFeeIntroText");
+  const dashFeeEl = document.getElementById("dashListingFee");
+  const navBtn = document.getElementById("navListTokenBtn");
+  const homeBtn = document.getElementById("homeListTokenBtn");
 
   if (feeText) {
-    feeText.innerText = isOwner ? "0.00 USDT (Free)" : "5.00 USDT";
+    feeText.innerText = isOwner ? "0.00 USDT (Free)" : `${feeStr} USDT`;
     feeText.className = isOwner ? "text-emerald-400 font-extrabold" : "text-yellow-400";
   }
+  if (receiverEl) receiverEl.innerText = receiver;
+  if (introEl) introEl.innerText = `Inspect any BEP-20/ERC-20 contract on-chain and pay the automated ${shortFee} USDT listing fee directly to the DEX owner wallet.`;
+  if (dashFeeEl) dashFeeEl.innerText = `${feeStr} USDT`;
+  if (navBtn) navBtn.innerText = `List Token (${shortFee}$)`;
+  if (homeBtn) homeBtn.innerText = `List Token (${shortFee} USDT)`;
   if (ownerBadge) ownerBadge.classList.toggle("hidden", !isOwner);
   if (feeBox) {
     feeBox.className = isOwner
@@ -407,8 +471,42 @@ function updateListingFeeUi() {
       : "p-4 rounded-xl bg-yellow-500/10 border border-yellow-500/30 text-xs space-y-1";
   }
   if (submitBtn) {
-    submitBtn.innerText = isOwner ? "2. List Token Free (Owner — 0 Fee)" : "2. Pay 5 USDT & List Token";
+    submitBtn.innerText = isOwner ? "2. List Token Free (Owner — 0 Fee)" : `2. Pay ${shortFee} USDT & List Token`;
   }
+}
+
+function applyEffectiveFeeUi() {
+  const feeUsdt = getEffectiveListingFeeUsdt();
+  const swapPct = getEffectiveSwapFeePct();
+  const bridgePct = getEffectiveBridgeFeeBps() / 100;
+  const receiver = getEffectiveFeeReceiver();
+  const lpPct = swapPct * 0.8;
+  const protoPct = swapPct * 0.2;
+
+  const homeRec = document.getElementById("homeFeeReceiverText");
+  if (homeRec) homeRec.innerText = receiver;
+  const anSwap = document.getElementById("analyticsSwapFeeRule");
+  if (anSwap) anSwap.innerText = `${lpPct.toFixed(2)}% LP / ${protoPct.toFixed(2)}% Protocol (${swapPct.toFixed(2)}%)`;
+  const anList = document.getElementById("analyticsListingFeeRule");
+  if (anList) anList.innerText = `${feeUsdt.toFixed(2)} USDT / Listing (Owner Free)`;
+  const anRec = document.getElementById("analyticsFeeReceiver");
+  if (anRec) anRec.innerText = receiver;
+
+  const brRule = document.getElementById("bridgeFeeRuleLabel");
+  if (brRule) brRule.innerText = `Bridge Fee (${bridgePct.toFixed(2)}% / Owner 0%)`;
+
+  const adRec = document.getElementById("adminFeeReceiverDisplay");
+  if (adRec) adRec.innerText = receiver;
+  const adList = document.getElementById("adminListingFeeDisplay");
+  if (adList) adList.innerText = `${feeUsdt.toFixed(2)} USDT`;
+  const adSwap = document.getElementById("adminSwapFeeDisplay");
+  if (adSwap) adSwap.innerText = `${swapPct.toFixed(2)}%`;
+  const adBridge = document.getElementById("adminBridgeFeeDisplay");
+  if (adBridge) adBridge.innerText = `${bridgePct.toFixed(2)}%`;
+
+  updateListingFeeUi();
+  recalcSwap();
+  recalcBridge();
 }
 
 function openPage(pageId) {
@@ -441,9 +539,11 @@ function openPage(pageId) {
   if (pageId === "remove-liq") refreshRemoveLiqPoolInfo();
   if (pageId === "portfolio") renderPortfolioHoldings();
   if (pageId === "history") renderLocalHistory();
+  if (pageId === "analytics") applyEffectiveFeeUi();
   if (pageId === "admin") {
     renderAdminOwnerAccess();
     loadContractConfig();
+    renderAdminFeeControls();
     renderAdminBridgeRelayerQueue();
   }
 }
@@ -513,12 +613,23 @@ async function syncFromBackend() {
       if (cfg?.contracts?.listingFee && !localStorage.getItem("tataswap_listing_addr")) {
         localStorage.setItem("tataswap_listing_addr", cfg.contracts.listingFee);
       }
+      if (cfg?.contracts?.feeManager && !localStorage.getItem("tataswap_feemanager_addr")) {
+        feeManagerAddressCache = cfg.contracts.feeManager;
+        localStorage.setItem("tataswap_feemanager_addr", cfg.contracts.feeManager);
+      }
       if (cfg?.bridge) {
         const vaults = { ...(cfg.bridge.vaults || {}) };
         if (!vaults.himex && vaults.tataservice) vaults.himex = vaults.tataservice;
-        bridgeConfigCache = { ...cfg.bridge, vaults };
+        if (vaults.himex && !localStorage.getItem("tataswap_bridge_vault_addr")) {
+          bridgeVaultAddressCache = vaults.himex;
+        }
+        bridgeConfigCache = {
+          ...cfg.bridge,
+          feeBps: adminFeeState.bridgeFeeCustomized ? getEffectiveBridgeFeeBps() : cfg.bridge.feeBps,
+          vaults
+        };
         updateBridgeRelayerBadge();
-        recalcBridge();
+        applyEffectiveFeeUi();
       }
     }
     if (tokensRes && tokensRes.ok) {
@@ -1969,8 +2080,9 @@ function recalcSwap() {
   const isUnwrap = sIn === "WHMX" && sOut === "NATIVE_HMX";
   const isWrapUnwrap = isWrap || isUnwrap;
 
+  const swapFeePct = getEffectiveSwapFeePct();
   const rate = isWrapUnwrap ? 1 : (pIn / pOut);
-  const out = isWrapUnwrap ? amtIn : (amtIn * rate * 0.9975);
+  const out = isWrapUnwrap ? amtIn : (amtIn * rate * (1 - swapFeePct / 100));
   const minRec = isWrapUnwrap ? amtIn : (out * (1 - slip / 100));
 
   const shortIn = getTokenShortSymbol(sIn);
@@ -1982,9 +2094,11 @@ function recalcSwap() {
 
   const feeSplitEl = document.getElementById("swapFeeSplitText");
   if (feeSplitEl) {
+    const lpPct = (swapFeePct * 0.8).toFixed(2);
+    const protoPct = (swapFeePct * 0.2).toFixed(2);
     feeSplitEl.innerText = isWrap
       ? "0% Fee • 1:1 Wrap (Native → WHMX)"
-      : (isUnwrap ? "0% Fee • 1:1 Unwrap (WHMX → Native)" : "0.20% LP + 0.05% Treasury");
+      : (isUnwrap ? "0% Fee • 1:1 Unwrap (WHMX → Native)" : `${lpPct}% LP + ${protoPct}% Treasury`);
   }
   const btnEl = document.getElementById("swapSubmitBtn");
   if (btnEl) {
@@ -2375,12 +2489,18 @@ function getContractConfig() {
     : storedFactory;
   const storedWhmx = (localStorage.getItem("tataswap_whmx_addr") || localStorage.getItem("tataswap_wtata_addr") || "").trim();
   const safeWhmx = storedWhmx || whmxAddressCache || OFFICIAL_WHMX_ADDRESS;
+  const storedFeeManager = (localStorage.getItem("tataswap_feemanager_addr") || "").trim();
+  const safeFeeManager = storedFeeManager || feeManagerAddressCache || OFFICIAL_FEE_MANAGER_ADDRESS;
+  const storedBridgeVault = (localStorage.getItem("tataswap_bridge_vault_addr") || "").trim();
+  const safeBridgeVault = storedBridgeVault || bridgeVaultAddressCache || OFFICIAL_BRIDGE_VAULT_HIMEX;
   return {
     factory: safeFactory,
     pool: safePool,
     whmx: safeWhmx,
     router: safeRouter,
-    listing: (localStorage.getItem("tataswap_listing_addr") || "").trim() || OFFICIAL_LISTING_FEE_ADDRESS
+    listing: (localStorage.getItem("tataswap_listing_addr") || "").trim() || OFFICIAL_LISTING_FEE_ADDRESS,
+    feeManager: safeFeeManager,
+    bridgeVault: safeBridgeVault
   };
 }
 
@@ -2391,12 +2511,16 @@ function loadContractConfig() {
   const wEl = document.getElementById("cfgWhmxAddr");
   const rEl = document.getElementById("cfgRouterAddr");
   const lEl = document.getElementById("cfgListingAddr");
+  const fmEl = document.getElementById("cfgFeeManagerAddr");
+  const bvEl = document.getElementById("cfgBridgeVaultAddr");
   const wcEl = document.getElementById("cfgWcProjectId");
   if (fEl) fEl.value = cfg.factory;
   if (pEl) pEl.value = cfg.pool;
   if (wEl) wEl.value = cfg.whmx;
   if (rEl) rEl.value = cfg.router;
   if (lEl) lEl.value = cfg.listing;
+  if (fmEl) fmEl.value = cfg.feeManager;
+  if (bvEl) bvEl.value = cfg.bridgeVault;
   if (wcEl) wcEl.value = wcProjectIdCache || DEFAULT_WC_PROJECT_ID;
 }
 
@@ -2414,23 +2538,263 @@ function saveContractConfig() {
   const pool = (document.getElementById("cfgPoolAddr")?.value || "").trim() || OFFICIAL_POOL_ADDRESS;
   const whmx = (document.getElementById("cfgWhmxAddr")?.value || "").trim();
   const router = (document.getElementById("cfgRouterAddr")?.value || "").trim() || OFFICIAL_ROUTER_ADDRESS;
-  const listing = (document.getElementById("cfgListingAddr")?.value || "").trim();
+  const listing = (document.getElementById("cfgListingAddr")?.value || "").trim() || OFFICIAL_LISTING_FEE_ADDRESS;
+  const feeManager = (document.getElementById("cfgFeeManagerAddr")?.value || "").trim() || OFFICIAL_FEE_MANAGER_ADDRESS;
+  const bridgeVault = (document.getElementById("cfgBridgeVaultAddr")?.value || "").trim() || OFFICIAL_BRIDGE_VAULT_HIMEX;
   factoryAddressCache = factory;
   poolAddressCache = pool;
   whmxAddressCache = whmx;
   routerAddressCache = router;
+  feeManagerAddressCache = feeManager;
+  bridgeVaultAddressCache = bridgeVault;
   localStorage.setItem("tataswap_factory_addr", factory);
   localStorage.setItem("tataswap_pool_addr", pool);
   localStorage.setItem("tataswap_whmx_addr", whmx);
   localStorage.setItem("tataswap_wtata_addr", whmx);
   localStorage.setItem("tataswap_router_addr", router);
   localStorage.setItem("tataswap_listing_addr", listing);
+  localStorage.setItem("tataswap_feemanager_addr", feeManager);
+  localStorage.setItem("tataswap_bridge_vault_addr", bridgeVault);
+  if (bridgeConfigCache?.vaults) bridgeConfigCache.vaults.himex = bridgeVault;
   const wTok = TOKENS.find(t => t.symbol === "WHMX");
   if (wTok) wTok.address = whmx;
   const msg = document.getElementById("cfgSaveMsg");
   if (msg) {
     msg.classList.remove("hidden");
     setTimeout(() => msg.classList.add("hidden"), 2500);
+  }
+}
+
+function renderAdminFeeControls() {
+  const listEl = document.getElementById("adminEditListingFeeInput");
+  const swapEl = document.getElementById("adminEditSwapFeeInput");
+  const brEl = document.getElementById("adminEditBridgeFeeInput");
+  const recEl = document.getElementById("adminEditFeeReceiverInput");
+  if (listEl) listEl.value = getEffectiveListingFeeUsdt().toFixed(2);
+  if (swapEl) swapEl.value = getEffectiveSwapFeePct().toFixed(2);
+  if (brEl) brEl.value = (getEffectiveBridgeFeeBps() / 100).toFixed(2);
+  if (recEl) recEl.value = getEffectiveFeeReceiver();
+}
+
+function setAdminFeeStatus(html, tone = "info") {
+  const el = document.getElementById("adminFeeStatus");
+  if (!el) return;
+  const clsMap = {
+    info: "rounded-lg p-2.5 bg-[#090c12] border border-cyan-500/40 text-xs text-cyan-300",
+    success: "rounded-lg p-2.5 bg-emerald-500/10 border border-emerald-500/40 text-xs text-emerald-300",
+    error: "rounded-lg p-2.5 bg-red-500/10 border border-red-500/40 text-xs text-red-300"
+  };
+  el.className = clsMap[tone] || clsMap.info;
+  el.innerHTML = html;
+  el.classList.remove("hidden");
+}
+
+function saveAdminFeeOverridesUi() {
+  if (!isOwnerWalletConnected()) return;
+  const listingFee = parseFloat(document.getElementById("adminEditListingFeeInput")?.value);
+  const swapFeePct = parseFloat(document.getElementById("adminEditSwapFeeInput")?.value);
+  const bridgeFeePct = parseFloat(document.getElementById("adminEditBridgeFeeInput")?.value);
+  const feeReceiver = (document.getElementById("adminEditFeeReceiverInput")?.value || "").trim();
+
+  if (!Number.isFinite(listingFee) || listingFee < 0) {
+    return setAdminFeeStatus("Enter a valid Listing Fee (>= 0 USDT).", "error");
+  }
+  if (!Number.isFinite(swapFeePct) || swapFeePct < 0 || swapFeePct > 1) {
+    return setAdminFeeStatus("Swap Fee must be between 0% and 1.00%.", "error");
+  }
+  if (!Number.isFinite(bridgeFeePct) || bridgeFeePct < 0 || bridgeFeePct > 5) {
+    return setAdminFeeStatus("Bridge Fee must be between 0% and 5.00%.", "error");
+  }
+  if (!/^0x[a-fA-F0-9]{40}$/.test(feeReceiver)) {
+    return setAdminFeeStatus("Enter a valid 42-character 0x Fee Receiver address.", "error");
+  }
+
+  adminFeeState = {
+    listingFeeUsdt: listingFee,
+    swapFeePct,
+    bridgeFeePct,
+    bridgeFeeCustomized: true,
+    feeReceiver
+  };
+  bridgeConfigCache.feeBps = Math.round(bridgeFeePct * 100);
+  persistAdminFeeOverrides();
+  applyEffectiveFeeUi();
+  renderAdminFeeControls();
+  setAdminFeeStatus(
+    `UI Fees Saved! Listing: <strong>${listingFee.toFixed(2)} USDT</strong> • Swap: <strong>${swapFeePct.toFixed(2)}%</strong> • Bridge: <strong>${bridgeFeePct.toFixed(2)}%</strong> • Receiver: <span class="font-mono">${escapeHtml(feeReceiver.slice(0, 8))}...${escapeHtml(feeReceiver.slice(-6))}</span>`,
+    "success"
+  );
+}
+
+async function syncAdminFeesFromChain() {
+  if (!isOwnerWalletConnected()) return;
+  const cfg = getContractConfig();
+  setAdminFeeStatus("Reading live fee settings from HIMEX Smart Chain contracts...", "info");
+  try {
+    const himexRpc = async (method, params) => {
+      const res = await fetch(NETWORKS.himex.rpc, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: Date.now(), method, params })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message || "RPC error");
+      return data.result;
+    };
+
+    const [listFeeHex, listRecHex, swapFeeHex, bridgeFeeHex] = await Promise.all([
+      himexRpc("eth_call", [{ to: cfg.listing, data: "0xa0f918ea" }, "latest"]).catch(() => null), // listingFeeAmount()
+      himexRpc("eth_call", [{ to: cfg.listing, data: "0xb3f00674" }, "latest"]).catch(() => null), // feeReceiver()
+      himexRpc("eth_call", [{ to: cfg.feeManager, data: "0x03df7396" }, "latest"]).catch(() => null), // defaultSwapFee()
+      himexRpc("eth_call", [{ to: cfg.bridgeVault, data: "0x4f6aa42b" }, "latest"]).catch(() => null) // bridgeFeeBps()
+    ]);
+
+    if (listFeeHex && listFeeHex !== "0x") {
+      const usdtTok = TOKENS.find(t => t.symbol === "USDT");
+      const dec = usdtTok?.decimals || 18;
+      adminFeeState.listingFeeUsdt = Number(BigInt(listFeeHex)) / (10 ** dec);
+    }
+    if (listRecHex && listRecHex.length >= 66) {
+      const recAddr = "0x" + listRecHex.slice(-40);
+      if (/^0x[a-fA-F0-9]{40}$/.test(recAddr) && recAddr !== "0x0000000000000000000000000000000000000000") {
+        adminFeeState.feeReceiver = recAddr;
+      }
+    }
+    if (swapFeeHex && swapFeeHex !== "0x") {
+      adminFeeState.swapFeePct = Number(BigInt(swapFeeHex)) / 10000;
+    }
+    if (bridgeFeeHex && bridgeFeeHex !== "0x") {
+      const bps = Number(BigInt(bridgeFeeHex));
+      adminFeeState.bridgeFeePct = bps / 100;
+      adminFeeState.bridgeFeeCustomized = true;
+      bridgeConfigCache.feeBps = bps;
+    }
+
+    persistAdminFeeOverrides();
+    renderAdminFeeControls();
+    applyEffectiveFeeUi();
+    setAdminFeeStatus("Synced live on-chain Listing Fee, Swap Fee, Bridge Fee & Receiver from HIMEX Smart Chain!", "success");
+  } catch (err) {
+    setAdminFeeStatus(`Chain sync failed: ${escapeHtml(err.message)}`, "error");
+  }
+}
+
+async function sendOwnerAdminFeeTx(targetContract, calldata, label) {
+  if (!isOwnerWalletConnected()) return null;
+  const provider = getEvmProvider();
+  if (!provider) {
+    connectWeb3Wallet();
+    throw new Error("Connect an EVM wallet extension or WalletConnect to sign on-chain.");
+  }
+  const himexNet = NETWORKS.himex;
+  await ensureEvmChain(provider, himexNet);
+  setAdminFeeStatus(`Confirm ${escapeHtml(label)} transaction in your Owner Wallet...`, "info");
+  const txParams = { from: walletAddress, to: targetContract, value: "0x0", data: calldata };
+  await preflightEstimateGas(txParams, label);
+  const txHash = await provider.request({ method: "eth_sendTransaction", params: [txParams] });
+  const expUrl = `${himexNet.explorer}/tx/${txHash}`;
+  setAdminFeeStatus(`${escapeHtml(label)} sent — waiting confirmation... (<a href="${expUrl}" target="_blank" class="underline">${txHash.slice(0, 12)}...</a>)`, "info");
+  const receipt = await waitForTxReceipt(txHash, himexNet.rpc);
+  if (!receipt) {
+    setAdminFeeStatus(`${escapeHtml(label)} submitted (pending confirmation): <a href="${expUrl}" target="_blank" class="underline">${txHash.slice(0, 14)}...</a>`, "info");
+    return txHash;
+  }
+  saveLocalTx({
+    title: `Admin Update: ${label}`,
+    subtitle: `Contract ${targetContract.slice(0, 8)}...${targetContract.slice(-6)}`,
+    txHash,
+    explorerUrl: expUrl
+  });
+  setAdminFeeStatus(`${escapeHtml(label)} confirmed on-chain! Tx: <a href="${expUrl}" target="_blank" class="underline font-bold">${txHash.slice(0, 14)}...</a>`, "success");
+  return txHash;
+}
+
+async function updateListingFeeOnChain() {
+  if (!isOwnerWalletConnected()) return;
+  const raw = (document.getElementById("adminEditListingFeeInput")?.value || "").trim();
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num < 0) return setAdminFeeStatus("Enter a valid Listing Fee (>= 0 USDT).", "error");
+  try {
+    const cfg = getContractConfig();
+    const usdtTok = TOKENS.find(t => t.symbol === "USDT");
+    const feeWei = toWeiBigInt(raw, usdtTok?.decimals || 18);
+    // setListingFee(uint256) -> 0x131dbd09
+    const calldata = "0x131dbd09" + padHex32(feeWei.toString(16));
+    await sendOwnerAdminFeeTx(cfg.listing, calldata, `Listing Fee = ${num.toFixed(2)} USDT`);
+    adminFeeState.listingFeeUsdt = num;
+    persistAdminFeeOverrides();
+    applyEffectiveFeeUi();
+  } catch (err) {
+    setAdminFeeStatus(`Listing Fee update failed: ${escapeHtml(err.message)}`, "error");
+  }
+}
+
+async function updateSwapFeeOnChain() {
+  if (!isOwnerWalletConnected()) return;
+  const num = parseFloat(document.getElementById("adminEditSwapFeeInput")?.value);
+  if (!Number.isFinite(num) || num < 0 || num > 1) {
+    return setAdminFeeStatus("Swap Fee must be between 0% and 1.00%.", "error");
+  }
+  try {
+    const cfg = getContractConfig();
+    const scaled = Math.min(10000, Math.max(0, Math.round(num * 10000))); // 0.25% -> 2500
+    // setSwapFee(uint24) -> 0xe4c3a8f8
+    const calldata = "0xe4c3a8f8" + padHex32(scaled.toString(16));
+    await sendOwnerAdminFeeTx(cfg.feeManager, calldata, `Default Swap Fee = ${num.toFixed(2)}%`);
+    adminFeeState.swapFeePct = num;
+    persistAdminFeeOverrides();
+    applyEffectiveFeeUi();
+  } catch (err) {
+    setAdminFeeStatus(`Swap Fee update failed: ${escapeHtml(err.message)}`, "error");
+  }
+}
+
+async function updateBridgeFeeOnChain() {
+  if (!isOwnerWalletConnected()) return;
+  const num = parseFloat(document.getElementById("adminEditBridgeFeeInput")?.value);
+  if (!Number.isFinite(num) || num < 0 || num > 5) {
+    return setAdminFeeStatus("Bridge Fee must be between 0% and 5.00%.", "error");
+  }
+  try {
+    const cfg = getContractConfig();
+    const bps = Math.min(500, Math.max(0, Math.round(num * 100))); // 0.10% -> 10
+    // setBridgeFeeBps(uint256) -> 0x5fc4bbb5
+    const calldata = "0x5fc4bbb5" + padHex32(bps.toString(16));
+    await sendOwnerAdminFeeTx(cfg.bridgeVault, calldata, `Bridge Fee = ${num.toFixed(2)}% (${bps} bps)`);
+    adminFeeState.bridgeFeePct = num;
+    adminFeeState.bridgeFeeCustomized = true;
+    bridgeConfigCache.feeBps = bps;
+    persistAdminFeeOverrides();
+    applyEffectiveFeeUi();
+  } catch (err) {
+    setAdminFeeStatus(`Bridge Fee update failed: ${escapeHtml(err.message)}`, "error");
+  }
+}
+
+async function updateFeeReceiverOnChain() {
+  if (!isOwnerWalletConnected()) return;
+  const receiver = (document.getElementById("adminEditFeeReceiverInput")?.value || "").trim();
+  if (!/^0x[a-fA-F0-9]{40}$/.test(receiver)) {
+    return setAdminFeeStatus("Enter a valid 42-character 0x Fee Receiver address.", "error");
+  }
+  try {
+    const cfg = getContractConfig();
+    const addrArg = padHex32(receiver.toLowerCase().replace("0x", ""));
+    // 1. HimexSwapListingFee.setFeeReceiver(address) -> 0xefdcd974
+    await sendOwnerAdminFeeTx(cfg.listing, "0xefdcd974" + addrArg, "ListingFee Receiver");
+    // 2. HimexSwapBridgeVault.setFeeReceiver(address) -> 0xefdcd974
+    if (/^0x[a-fA-F0-9]{40}$/.test(cfg.bridgeVault)) {
+      await sendOwnerAdminFeeTx(cfg.bridgeVault, "0xefdcd974" + addrArg, "BridgeVault Receiver");
+    }
+    // 3. HimexSwapFeeManager.setProtocolTreasury(address) -> 0x0c5a61f8
+    if (/^0x[a-fA-F0-9]{40}$/.test(cfg.feeManager)) {
+      await sendOwnerAdminFeeTx(cfg.feeManager, "0x0c5a61f8" + addrArg, "FeeManager Treasury");
+    }
+    adminFeeState.feeReceiver = receiver;
+    persistAdminFeeOverrides();
+    applyEffectiveFeeUi();
+  } catch (err) {
+    setAdminFeeStatus(`Fee Receiver update failed: ${escapeHtml(err.message)}`, "error");
   }
 }
 
@@ -3960,8 +4324,10 @@ async function submitListToken() {
     let txHash = "";
 
     if (hasListingContract) {
-      if (!isOwnerWalletConnected() && usdtToken) {
-        msg.innerText = "1/2 Approving 5.00 USDT for HIMEX Swap Listing contract...";
+      const listingFeeUsdt = getEffectiveListingFeeUsdt();
+      const listingFeeStr = listingFeeUsdt.toFixed(2);
+      if (!isOwnerWalletConnected() && usdtToken && listingFeeUsdt > 0) {
+        msg.innerText = `1/2 Approving ${listingFeeStr} USDT for HIMEX Swap Listing contract...`;
         msg.className = "text-xs text-center text-yellow-400";
         msg.classList.remove("hidden");
         await provider.request({
@@ -3969,13 +4335,13 @@ async function submitListToken() {
           params: [{
             from: walletAddress,
             to: usdtToken.address,
-            data: encodeErc20Approve(cfg.listing, toWeiBigInt("5", usdtToken.decimals || 18))
+            data: encodeErc20Approve(cfg.listing, toWeiBigInt(String(listingFeeUsdt), usdtToken.decimals || 18))
           }]
         });
       }
       msg.innerText = isOwnerWalletConnected()
         ? `Listing ${tokenSym} with 0.00 USDT Owner Exemption via HIMEX Swap...`
-        : `2/2 Paying 5.00 USDT & listing ${tokenSym} via HIMEX Swap...`;
+        : `2/2 Paying ${listingFeeStr} USDT & listing ${tokenSym} via HIMEX Swap...`;
       msg.className = "text-xs text-center text-yellow-400";
       msg.classList.remove("hidden");
 
@@ -4004,7 +4370,9 @@ async function submitListToken() {
       msg.classList.remove("hidden");
       return;
     } else {
-      msg.innerText = "Sending 5.00 USDT listing fee to Official Fee Receiver...";
+      const listingFeeUsdt = getEffectiveListingFeeUsdt();
+      const receiver = getEffectiveFeeReceiver();
+      msg.innerText = `Sending ${listingFeeUsdt.toFixed(2)} USDT listing fee to Fee Receiver...`;
       msg.className = "text-xs text-center text-yellow-400";
       msg.classList.remove("hidden");
       txHash = await provider.request({
@@ -4012,7 +4380,7 @@ async function submitListToken() {
         params: [{
           from: walletAddress,
           to: usdtToken.address,
-          data: encodeErc20Transfer(OFFICIAL_FEE_RECEIVER, toWeiBigInt("5", usdtToken.decimals || 18))
+          data: encodeErc20Transfer(receiver, toWeiBigInt(String(listingFeeUsdt), usdtToken.decimals || 18))
         }]
       });
     }
@@ -4027,7 +4395,7 @@ async function submitListToken() {
     const expUrl = `${net.explorer}/tx/${txHash}`;
     msg.innerHTML = `<span class="text-emerald-400 font-bold">Token Listed! Tx: <a href="${expUrl}" target="_blank" class="underline">${txHash.slice(0, 12)}...</a></span>`;
     saveLocalTx({
-      title: `Token Listing (${isOwnerWalletConnected() ? "0 USDT Owner" : "5 USDT"}): ${tokenSym}`,
+      title: `Token Listing (${isOwnerWalletConnected() ? "0 USDT Owner" : `${getEffectiveListingFeeUsdt()} USDT`}): ${tokenSym}`,
       subtitle: `Listed ${tokenAddr.slice(0, 10)}...`,
       txHash,
       explorerUrl: expUrl
@@ -4696,6 +5064,7 @@ window.addEventListener("load", async () => {
   populateSwapTokenSelects();
   initBridgeUi();
   updateWalletHeaderUi();
+  applyEffectiveFeeUi();
   const hash = window.location.hash.replace("#", "");
   if (hash && document.getElementById("page-" + hash)) openPage(hash);
   renderLivePriceCards();
@@ -4895,7 +5264,8 @@ function recalcBridge() {
 
   const pIn = getBridgePrice(srcSym);
   const pOut = getBridgePrice(dstSym);
-  const feeBps = isOwnerWalletConnected() ? 0 : (bridgeConfigCache.feeBps || 10);
+  const effectiveBps = getEffectiveBridgeFeeBps();
+  const feeBps = isOwnerWalletConnected() ? 0 : effectiveBps;
   const feeAmt = (amtIn * feeBps) / 10000;
   const netIn = Math.max(0, amtIn - feeAmt);
   const usdVal = netIn * pIn;
@@ -4906,15 +5276,20 @@ function recalcBridge() {
   const outUsdEl = document.getElementById("bridgeOutUsd");
   const rateEl = document.getElementById("bridgeRateText");
   const feeEl = document.getElementById("bridgeFeeText");
+  const ruleEl = document.getElementById("bridgeFeeRuleLabel");
   const vaultEl = document.getElementById("bridgeVaultAddr");
 
   if (outEl) outEl.innerText = estOut > 0 ? estOut.toFixed(6).replace(/\.?0+$/, "") : "0.00";
   if (inUsdEl) inUsdEl.innerText = `~$${(amtIn * pIn).toFixed(2)}`;
   if (outUsdEl) outUsdEl.innerText = `~$${usdVal.toFixed(2)}`;
   if (rateEl) rateEl.innerText = `1 ${srcSym} = ${(pIn / Math.max(0.000001, pOut)).toFixed(4)} ${dstSym}`;
+  if (ruleEl) ruleEl.innerText = `Bridge Fee (${(effectiveBps / 100).toFixed(2)}% / Owner 0%)`;
   if (feeEl) feeEl.innerText = isOwnerWalletConnected() ? `0.00 ${srcSym} (Owner Exempt)` : `${feeAmt.toFixed(6)} ${srcSym} (${(feeBps / 100).toFixed(2)}%)`;
 
-  const vaultAddr = (bridgeConfigCache.vaults && bridgeConfigCache.vaults[srcKey]) || OFFICIAL_FEE_RECEIVER;
+  const cfg = getContractConfig();
+  const vaultAddr = srcKey === "himex"
+    ? (cfg.bridgeVault || OFFICIAL_BRIDGE_VAULT_HIMEX)
+    : ((bridgeConfigCache.vaults && bridgeConfigCache.vaults[srcKey]) || getEffectiveFeeReceiver());
   if (vaultEl) vaultEl.innerText = vaultAddr;
 }
 

@@ -158,7 +158,11 @@ data class DexProtocolStats(
     val officialPoolAddress: String = "0x511351296219cdE1CF143eEc5f5800B0bA193BCE",
     val officialRouterAddress: String = "0x5A6d48dEa74a24C2673Db1A03D5a14524990b056",
     val officialBridgeVaultAddress: String = "0x4F17341560736050a036384c1D929026f44D5209",
+    val officialListingFeeAddress: String = "0x1745C4791C3cDe6a4573CDAb4f96DB0395fcB1Cf",
+    val officialFeeManagerAddress: String = "0x0c195247697eaD9F1a4c4F523c1806FEAde19101",
     val officialListingFeeUsdt: Double = 5.0,
+    val officialSwapFeePercent: Double = 0.25,
+    val officialBridgeFeePercent: Double = 0.10,
     val isEmergencyPaused: Boolean = false
 )
 

@@ -41,7 +41,7 @@
         <button onclick="openPage('bridge')" data-page="bridge" class="page-btn px-3 py-1.5 rounded-lg text-emerald-300 hover:text-emerald-200">Bridge</button>
         <button onclick="openPage('explore')" data-page="explore" class="page-btn px-3 py-1.5 rounded-lg text-gray-300 hover:text-white">Explore</button>
         <button onclick="openPage('details')" data-page="details" class="page-btn px-3 py-1.5 rounded-lg text-gray-300 hover:text-white">Token Details</button>
-        <button onclick="openPage('listing')" data-page="listing" class="page-btn px-3 py-1.5 rounded-lg text-cyan-300 hover:text-cyan-200">List Token (5$)</button>
+        <button id="navListTokenBtn" onclick="openPage('listing')" data-page="listing" class="page-btn px-3 py-1.5 rounded-lg text-cyan-300 hover:text-cyan-200">List Token (5$)</button>
         <button onclick="openPage('create-pool')" data-page="create-pool" class="page-btn px-3 py-1.5 rounded-lg text-gray-300 hover:text-white">Create Pool</button>
         <button onclick="openPage('add-liq')" data-page="add-liq" class="page-btn px-3 py-1.5 rounded-lg text-gray-300 hover:text-white">Add Liquidity</button>
         <button onclick="openPage('remove-liq')" data-page="remove-liq" class="page-btn px-3 py-1.5 rounded-lg text-gray-300 hover:text-white">Remove Liquidity</button>
@@ -75,11 +75,11 @@
       <div class="card-dark rounded-2xl p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 class="text-2xl font-black text-white">HIMEX Swap Home Dashboard</h1>
-          <p class="text-xs text-gray-400 mt-1">HIMEX Smart Chain (810161) • <a href="https://explorerhimex.duckdns.org" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline">Explorer</a> • <a href="https://himex.duckdns.org" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:underline">Info</a> • Fee Receiver: <span class="text-cyan-400 font-mono">0x3f48248FFE235a5205d1D781fB6c852c71fc1556</span></p>
+          <p class="text-xs text-gray-400 mt-1">HIMEX Smart Chain (810161) • <a href="https://explorerhimex.duckdns.org" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline">Explorer</a> • <a href="https://himex.duckdns.org" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:underline">Info</a> • Fee Receiver: <span id="homeFeeReceiverText" class="text-cyan-400 font-mono">0x3f48248FFE235a5205d1D781fB6c852c71fc1556</span></p>
         </div>
         <div class="flex gap-2">
           <button onclick="openPage('swap')" class="gold-bg px-4 py-2 rounded-xl text-xs font-bold">Swap</button>
-          <button onclick="openPage('listing')" class="px-4 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-xs font-bold">List Token (5 USDT)</button>
+          <button id="homeListTokenBtn" onclick="openPage('listing')" class="px-4 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-xs font-bold">List Token (5 USDT)</button>
         </div>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -274,7 +274,7 @@
           <!-- Quote Details -->
           <div class="card-darker rounded-xl p-3.5 text-xs text-gray-400 space-y-1.5">
             <div class="flex justify-between"><span>Conversion Rate</span><span id="bridgeRateText" class="text-white font-semibold">--</span></div>
-            <div class="flex justify-between"><span>Bridge Fee (0.10% / Owner 0%)</span><span id="bridgeFeeText" class="text-yellow-400 font-semibold">--</span></div>
+            <div class="flex justify-between"><span id="bridgeFeeRuleLabel">Bridge Fee (0.10% / Owner 0%)</span><span id="bridgeFeeText" class="text-yellow-400 font-semibold">--</span></div>
             <div class="flex justify-between gap-2"><span>Bridge Custody Vault</span><span id="bridgeVaultAddr" class="font-mono text-cyan-300 truncate max-w-[200px]">0x3f48...1556</span></div>
           </div>
 
@@ -337,7 +337,7 @@
     <section id="page-listing" class="dex-page hidden max-w-2xl mx-auto">
       <div class="card-dark rounded-2xl p-6 space-y-4">
         <h2 class="text-xl font-bold text-white">Permissionless Token Listing</h2>
-        <p class="text-xs text-gray-400">Inspect any BEP-20/ERC-20 contract on-chain and pay the automated 5 USDT listing fee directly to the DEX owner wallet.</p>
+        <p id="listFeeIntroText" class="text-xs text-gray-400">Inspect any BEP-20/ERC-20 contract on-chain and pay the automated 5 USDT listing fee directly to the DEX owner wallet.</p>
         <input id="listAddrInput" placeholder="Enter 0x Token Contract Address" class="w-full bg-[#0d111a] border border-gray-700 rounded-xl p-3 text-xs font-mono text-white" />
         <button onclick="inspectListToken()" class="w-full py-2.5 rounded-xl bg-cyan-500 text-black font-bold text-xs">1. Detect Name, Symbol &amp; Decimals via RPC</button>
         <div id="listPreview" class="card-darker rounded-xl p-4 text-xs space-y-1 hidden">
@@ -352,7 +352,7 @@
               <span id="listFeeAmountText" class="text-yellow-400">5.00 USDT</span>
             </div>
           </div>
-          <div>Receiver Wallet: <span class="font-mono text-cyan-400 break-all">0x3f48248FFE235a5205d1D781fB6c852c71fc1556</span></div>
+          <div>Receiver Wallet: <span id="listFeeReceiverText" class="font-mono text-cyan-400 break-all">0x3f48248FFE235a5205d1D781fB6c852c71fc1556</span></div>
         </div>
         <button id="listSubmitBtn" onclick="submitListToken()" class="w-full py-3.5 rounded-xl gold-bg font-extrabold text-sm">2. Pay 5 USDT &amp; List Token</button>
         <div id="listResultMsg" class="text-xs text-center text-amber-300 hidden"></div>
@@ -833,9 +833,9 @@
     <section id="page-analytics" class="dex-page hidden space-y-4">
       <h2 class="text-xl font-bold">Protocol Analytics</h2>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="card-dark rounded-xl p-5"><div class="text-xs text-gray-400">Swap Fee Rule</div><div class="text-lg font-bold mt-1">0.20% LP / 0.05% Protocol</div></div>
-        <div class="card-dark rounded-xl p-5"><div class="text-xs text-gray-400">Listing Fee Rule</div><div class="text-lg font-bold text-yellow-400 mt-1">5.00 USDT / Listing (Owner Free)</div></div>
-        <div class="card-dark rounded-xl p-5"><div class="text-xs text-gray-400">Owner Receiver</div><div class="text-xs font-mono text-cyan-400 mt-2 break-all">0x3f48248FFE235a5205d1D781fB6c852c71fc1556</div></div>
+        <div class="card-dark rounded-xl p-5"><div class="text-xs text-gray-400">Swap Fee Rule</div><div id="analyticsSwapFeeRule" class="text-lg font-bold mt-1">0.20% LP / 0.05% Protocol (0.25%)</div></div>
+        <div class="card-dark rounded-xl p-5"><div class="text-xs text-gray-400">Listing Fee Rule</div><div id="analyticsListingFeeRule" class="text-lg font-bold text-yellow-400 mt-1">5.00 USDT / Listing (Owner Free)</div></div>
+        <div class="card-dark rounded-xl p-5"><div class="text-xs text-gray-400">Owner Receiver</div><div id="analyticsFeeReceiver" class="text-xs font-mono text-cyan-400 mt-2 break-all">0x3f48248FFE235a5205d1D781fB6c852c71fc1556</div></div>
       </div>
     </section>
 
@@ -860,9 +860,69 @@
         </div>
 
         <div class="card-darker rounded-xl p-4 text-xs space-y-2">
-          <div>Official Owner &amp; Fee Receiver: <span class="font-mono text-cyan-400 font-bold break-all">0x3f48248FFE235a5205d1D781fB6c852c71fc1556</span></div>
-          <div>User Listing Fee: <strong class="text-yellow-400">5.00 USDT</strong> | Owner Fee: <strong class="text-emerald-400">0.00 USDT (Exempt)</strong></div>
+          <div>Official Owner Wallet: <span class="font-mono text-emerald-300 font-bold break-all">0x3f48248FFE235a5205d1D781fB6c852c71fc1556</span></div>
+          <div>Active Fee Receiver: <span id="adminFeeReceiverDisplay" class="font-mono text-cyan-400 font-bold break-all">0x3f48248FFE235a5205d1D781fB6c852c71fc1556</span></div>
+          <div>User Listing Fee: <strong id="adminListingFeeDisplay" class="text-yellow-400">5.00 USDT</strong> | Swap Fee: <strong id="adminSwapFeeDisplay" class="text-cyan-300">0.25%</strong> | Bridge Fee: <strong id="adminBridgeFeeDisplay" class="text-emerald-300">0.10%</strong> | Owner Fee: <strong class="text-emerald-400">0.00 (Exempt)</strong></div>
           <div>Contract Security: <span class="text-emerald-400">OnlyOwner • ReentrancyGuard • Pausable</span></div>
+        </div>
+
+        <!-- Owner Fee & Treasury Edit System -->
+        <div class="card-darker rounded-xl p-4 space-y-3.5 text-xs border border-yellow-500/40">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-bold text-white text-sm">Owner Fee &amp; Receiver Controls</span>
+              <span class="block text-[11px] text-gray-400">Edit protocol fees in UI or update smart contracts directly on-chain (Owner Wallet only)</span>
+            </div>
+            <button onclick="syncAdminFeesFromChain()" class="px-3 py-1.5 rounded-lg bg-[#131823] border border-cyan-500/40 text-cyan-300 font-bold hover:text-white">
+              <i class="fas fa-sync-alt mr-1"></i> Sync from Chain
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <!-- Listing Fee -->
+            <div class="bg-[#090c12] border border-gray-800 rounded-xl p-3 space-y-2">
+              <label class="block text-[11px] font-bold text-yellow-400">Listing Fee (USDT)</label>
+              <input id="adminEditListingFeeInput" type="number" step="0.01" min="0" value="5.00" class="w-full bg-[#131823] border border-gray-700 rounded-lg px-2.5 py-2 font-mono text-white" />
+              <div class="flex gap-1.5">
+                <button onclick="saveAdminFeeOverridesUi()" class="flex-1 py-1.5 rounded-lg bg-[#131823] border border-gray-700 text-gray-200 font-bold">Save UI</button>
+                <button onclick="updateListingFeeOnChain()" class="flex-1 py-1.5 rounded-lg gold-bg font-extrabold">On-Chain</button>
+              </div>
+            </div>
+
+            <!-- Protocol Swap Fee -->
+            <div class="bg-[#090c12] border border-gray-800 rounded-xl p-3 space-y-2">
+              <label class="block text-[11px] font-bold text-cyan-300">Default Swap Fee (% • max 1%)</label>
+              <input id="adminEditSwapFeeInput" type="number" step="0.01" min="0" max="1" value="0.25" class="w-full bg-[#131823] border border-gray-700 rounded-lg px-2.5 py-2 font-mono text-white" />
+              <div class="flex gap-1.5">
+                <button onclick="saveAdminFeeOverridesUi()" class="flex-1 py-1.5 rounded-lg bg-[#131823] border border-gray-700 text-gray-200 font-bold">Save UI</button>
+                <button onclick="updateSwapFeeOnChain()" class="flex-1 py-1.5 rounded-lg bg-cyan-500 text-black font-extrabold">On-Chain</button>
+              </div>
+            </div>
+
+            <!-- Bridge Fee -->
+            <div class="bg-[#090c12] border border-gray-800 rounded-xl p-3 space-y-2">
+              <label class="block text-[11px] font-bold text-emerald-300">Bridge Fee (% • max 5%)</label>
+              <input id="adminEditBridgeFeeInput" type="number" step="0.01" min="0" max="5" value="0.10" class="w-full bg-[#131823] border border-gray-700 rounded-lg px-2.5 py-2 font-mono text-white" />
+              <div class="flex gap-1.5">
+                <button onclick="saveAdminFeeOverridesUi()" class="flex-1 py-1.5 rounded-lg bg-[#131823] border border-gray-700 text-gray-200 font-bold">Save UI</button>
+                <button onclick="updateBridgeFeeOnChain()" class="flex-1 py-1.5 rounded-lg bg-emerald-500 text-black font-extrabold">On-Chain</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Fee Receiver Address -->
+          <div class="bg-[#090c12] border border-gray-800 rounded-xl p-3 space-y-2">
+            <label class="block text-[11px] font-bold text-gray-300">Fee Receiver / Treasury Wallet (0x...)</label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="adminEditFeeReceiverInput" value="0x3f48248FFE235a5205d1D781fB6c852c71fc1556" placeholder="0x..." class="flex-1 bg-[#131823] border border-gray-700 rounded-lg px-3 py-2 font-mono text-cyan-300" />
+              <div class="flex gap-2 shrink-0">
+                <button onclick="saveAdminFeeOverridesUi()" class="px-3 py-2 rounded-lg bg-[#131823] border border-gray-700 text-gray-200 font-bold">Save UI</button>
+                <button onclick="updateFeeReceiverOnChain()" class="px-3 py-2 rounded-lg bg-cyan-500 text-black font-extrabold">Update On-Chain</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="adminFeeStatus" class="hidden rounded-lg p-2.5 bg-[#090c12] border border-gray-800 text-xs"></div>
         </div>
 
         <!-- Admin Watch-Only Address Controls -->
@@ -896,7 +956,18 @@
             <label class="block text-[11px] text-gray-400 mb-1">HIMEX Swap Router</label>
             <input id="cfgRouterAddr" value="0x5A6d48dEa74a24C2673Db1A03D5a14524990b056" placeholder="Deployed Router (0x...)" class="w-full bg-[#090c12] border border-emerald-500/40 rounded-lg p-2.5 font-mono text-emerald-300" />
           </div>
-          <input id="cfgListingAddr" value="0x1745C4791C3cDe6a4573CDAb4f96DB0395fcB1Cf" placeholder="Deployed Listing Fee Contract (0x...)" class="w-full bg-[#090c12] border border-gray-700 rounded-lg p-2.5 font-mono text-white" />
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1">HIMEX Swap Listing Fee Contract</label>
+            <input id="cfgListingAddr" value="0x1745C4791C3cDe6a4573CDAb4f96DB0395fcB1Cf" placeholder="Deployed Listing Fee Contract (0x...)" class="w-full bg-[#090c12] border border-gray-700 rounded-lg p-2.5 font-mono text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1">HIMEX Swap Fee Manager Contract</label>
+            <input id="cfgFeeManagerAddr" value="0x0c195247697eaD9F1a4c4F523c1806FEAde19101" placeholder="Deployed Fee Manager Contract (0x...)" class="w-full bg-[#090c12] border border-gray-700 rounded-lg p-2.5 font-mono text-cyan-300" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1">HIMEX Swap Bridge Vault Contract</label>
+            <input id="cfgBridgeVaultAddr" value="0x4F17341560736050a036384c1D929026f44D5209" placeholder="Deployed Bridge Vault Contract (0x...)" class="w-full bg-[#090c12] border border-gray-700 rounded-lg p-2.5 font-mono text-yellow-300" />
+          </div>
           <button onclick="saveContractConfig()" class="px-4 py-2 rounded-lg bg-cyan-500 text-black font-bold">Save Contract Addresses</button>
           <span id="cfgSaveMsg" class="text-emerald-400 ml-2 hidden">Saved!</span>
         </div>

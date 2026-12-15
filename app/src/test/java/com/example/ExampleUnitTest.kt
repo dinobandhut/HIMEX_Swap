@@ -173,11 +173,30 @@ class ExampleUnitTest {
             // Admin actions work only for owner wallet
             vm.updateOfficialListingFee(7.5)
             assertEquals(7.5, vm.protocolStats.value.officialListingFeeUsdt, 0.001)
+            vm.updateSwapFeePercent(0.35)
+            assertEquals(0.35, vm.protocolStats.value.officialSwapFeePercent, 0.001)
+            vm.updateBridgeFeePercent(0.50)
+            assertEquals(0.50, vm.protocolStats.value.officialBridgeFeePercent, 0.001)
 
             // Disconnecting exits Admin Dashboard immediately
             vm.disconnectWallet()
             assertFalse(vm.isOwnerConnected.value)
             assertEquals(com.example.ui.viewmodel.DexScreen.HOME, vm.currentScreen.value)
+
+            // Non-owner wallet cannot modify swap or bridge fees
+            vm.connectWalletWithAddress("0x2222222222222222222222222222222222222222")
+            vm.updateSwapFeePercent(0.99)
+            vm.updateBridgeFeePercent(4.0)
+            assertEquals(0.35, vm.protocolStats.value.officialSwapFeePercent, 0.001)
+            assertEquals(0.50, vm.protocolStats.value.officialBridgeFeePercent, 0.001)
+            val updatedBridgeQuote = vm.repository.calculateBridgeQuote(
+                SupportedNetworks.first { it.id == "bsc_mainnet" },
+                SupportedNetworks.first { it.id == "himex" },
+                com.example.data.model.SupportedBridgeTokensByChain["bsc_mainnet"]!!.first { it.symbol == "USDT" },
+                com.example.data.model.SupportedBridgeTokensByChain["himex"]!!.first { it.symbol == "WHMX" },
+                100.0
+            )
+            assertEquals(0.50, updatedBridgeQuote!!.feeAmount, 0.0001)
         } finally {
             kotlinx.coroutines.Dispatchers.resetMain()
         }

@@ -237,8 +237,18 @@ fun HimexSwapApp() {
                     ) {
                         Column(modifier = Modifier.padding(10.dp)) {
                             Text("Official Fee Receiver:", style = MaterialTheme.typography.labelSmall, color = TextSecondary, fontSize = 9.sp)
-                            Text("0x3f48...1556", style = MaterialTheme.typography.labelSmall, color = NeonCyan, fontWeight = FontWeight.Bold)
-                            Text("Listing Fee: 5 USDT", style = MaterialTheme.typography.labelSmall, color = BnbGold, fontSize = 10.sp)
+                            Text(
+                                "${protocolStats.officialFeeReceiverWallet.take(6)}...${protocolStats.officialFeeReceiverWallet.takeLast(4)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = NeonCyan,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                "Listing Fee: ${protocolStats.officialListingFeeUsdt} USDT • Swap: ${"%.2f".format(protocolStats.officialSwapFeePercent)}%",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = BnbGold,
+                                fontSize = 10.sp
+                            )
                         }
                     }
                 }
@@ -449,6 +459,8 @@ fun HimexSwapApp() {
                         isOwnerConnected = isOwnerConnected,
                         onConnectWallet = { viewModel.connectWalletWithAddress(it) },
                         onUpdateListingFee = { viewModel.updateOfficialListingFee(it) },
+                        onUpdateSwapFeePercent = { viewModel.updateSwapFeePercent(it) },
+                        onUpdateBridgeFeePercent = { viewModel.updateBridgeFeePercent(it) },
                         onUpdateFeeReceiver = { viewModel.updateFeeReceiver(it) },
                         onToggleEmergencyPause = { viewModel.toggleEmergencyPause() },
                         onToggleTokenVerification = { viewModel.toggleTokenVerification(it) }
