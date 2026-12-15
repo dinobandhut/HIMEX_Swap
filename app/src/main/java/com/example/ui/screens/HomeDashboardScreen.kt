@@ -35,10 +35,22 @@ fun HomeDashboardScreen(
     tokens: List<Token>,
     pools: List<LiquidityPool>,
     recentTransactions: List<TransactionRecord>,
+    connectedWallet: String? = null,
+    onConnectWallet: () -> Unit = {},
     onNavigate: (DexScreen) -> Unit,
     onSelectToken: (Token) -> Unit,
-    onSelectPool: (LiquidityPool) -> Unit
+    onSelectPool: (LiquidityPool) -> Unit,
+    onRemovePool: (LiquidityPool) -> Unit = {}
 ) {
+    val myPools = remember(pools) {
+        pools.filter { it.userLpBalance > 0.0 || it.userSharePercent > 0.0 }
+    }
+    val totalMyLpUsd = remember(myPools) {
+        myPools.sumOf { p ->
+            val shareFrac = (p.userSharePercent / 100.0).coerceIn(0.0, 1.0)
+            (p.reserveA * shareFrac * p.tokenA.priceUsd) + (p.reserveB * shareFrac * p.tokenB.priceUsd)
+        }
+    }
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -132,6 +144,174 @@ fun HomeDashboardScreen(
                             Column {
                                 Text("Active Pools", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                                 Text("${stats.activePoolsCount}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = NeonCyan)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Your Added Liquidity Section (immediately visible after wallet connect)
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Your Added Liquidity",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = NeonCyan
+                )
+                if (myPools.isNotEmpty()) {
+                    Text(
+                        text = "$${"%,.2f".format(totalMyLpUsd)}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = CryptoGreen
+                    )
+                }
+            }
+        }
+
+        if (connectedWallet == null) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = DarkSurfaceElevated,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, NeonCyan.copy(alpha = 0.4f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("home_added_liquidity_connect_card")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                            Text("Wallet Not Connected", fontWeight = FontWeight.Bold, color = TextPrimary)
+                            Text(
+                                "Connect your wallet to see which coins you added liquidity to & your LP balances.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextSecondary
+                            )
+                        }
+                        Button(
+                            onClick = onConnectWallet,
+                            colors = ButtonDefaults.buttonColors(containerColor = BnbGold, contentColor = Color.Black),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text("Connect", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        } else if (myPools.isEmpty()) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = DarkSurface,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, DarkSurfaceBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                            Text("No added liquidity found yet", fontWeight = FontWeight.Bold, color = TextPrimary)
+                            Text(
+                                "Add liquidity to a coin pair to view your LP balance & earn swap fees.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextSecondary
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = { onNavigate(DexScreen.ADD_LIQUIDITY) },
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text("+ Add", fontSize = 12.sp, color = BnbGold, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        } else {
+            items(myPools) { pool ->
+                val shareFrac = (pool.userSharePercent / 100.0).coerceIn(0.0, 1.0)
+                val addedA = pool.reserveA * shareFrac
+                val addedB = pool.reserveB * shareFrac
+                val addedUsd = (addedA * pool.tokenA.priceUsd) + (addedB * pool.tokenB.priceUsd)
+
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = DarkSurfaceElevated),
+                    shape = RoundedCornerShape(14.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, NeonCyan.copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("home_added_liquidity_card_${pool.tokenA.symbol}_${pool.tokenB.symbol}")
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "${pool.tokenA.symbol} / ${pool.tokenB.symbol}",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
+                            )
+                            Surface(shape = RoundedCornerShape(4.dp), color = DarkBackground) {
+                                Text(
+                                    text = "${pool.feeTierPercent}% • ${"%.2f".format(pool.userSharePercent)}% Share",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = NeonCyan,
+                                    fontSize = 10.sp,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = "Added: ${"%.4f".format(addedA)} ${pool.tokenA.symbol} + ${"%.4f".format(addedB)} ${pool.tokenB.symbol}",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold,
+                            color = CryptoGreen
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "LP: ${"%.4f".format(pool.userLpBalance)} HMX-LP (~$${"%,.2f".format(addedUsd)})",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = BnbGold,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                OutlinedButton(
+                                    onClick = { onSelectPool(pool) },
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                ) {
+                                    Text("+ Add", fontSize = 11.sp, color = NeonCyan, fontWeight = FontWeight.Bold)
+                                }
+                                Button(
+                                    onClick = { onRemovePool(pool) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = CryptoRed),
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                ) {
+                                    Text("Withdraw", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
                     }

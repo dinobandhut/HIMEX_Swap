@@ -327,9 +327,12 @@ fun HimexSwapApp() {
                         tokens = tokens,
                         pools = pools,
                         recentTransactions = transactions,
+                        connectedWallet = connectedWallet,
+                        onConnectWallet = { viewModel.openWalletModal() },
                         onNavigate = { viewModel.navigateTo(it) },
                         onSelectToken = { viewModel.selectTokenForDetails(it) },
-                        onSelectPool = { viewModel.selectPoolForAdd(it) }
+                        onSelectPool = { viewModel.selectPoolForAdd(it) },
+                        onRemovePool = { viewModel.selectPoolForRemove(it) }
                     )
                     DexScreen.SWAP -> SwapScreen(
                         swapState = swapState,
@@ -424,6 +427,8 @@ fun HimexSwapApp() {
                                         kotlin.math.abs(it.feeTierPercent - sel.feeTierPercent) < 0.01)
                             } ?: sel
                         },
+                        allPools = pools,
+                        onSelectPool = { viewModel.selectPoolForAdd(it) },
                         onAddLiquidity = { poolId, a, b ->
                             viewModel.addLiquidity(poolId, a, b)
                         },
@@ -438,6 +443,8 @@ fun HimexSwapApp() {
                                         kotlin.math.abs(it.feeTierPercent - sel.feeTierPercent) < 0.01)
                             } ?: sel
                         },
+                        allPools = pools,
+                        onSelectPool = { viewModel.selectPoolForRemove(it) },
                         onRemoveLiquidity = { poolId, percent ->
                             viewModel.removeLiquidity(poolId, percent)
                         },

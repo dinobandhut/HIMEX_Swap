@@ -20,9 +20,15 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.LiquidityPool
 import com.example.ui.theme.*
 
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.unit.sp
+
 @Composable
 fun AddLiquidityScreen(
     pool: LiquidityPool?,
+    allPools: List<LiquidityPool> = emptyList(),
+    onSelectPool: (LiquidityPool) -> Unit = {},
     onAddLiquidity: (poolId: String, amountA: Double, amountB: Double) -> Unit,
     onBack: () -> Unit
 ) {
@@ -55,6 +61,12 @@ fun AddLiquidityScreen(
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = TextPrimary) }
             Text("Add Liquidity", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = TextPrimary)
         }
+
+        UserAddedLiquidityPoolSelector(
+            selectedPoolId = pool.id,
+            allPools = allPools,
+            onSelectPool = onSelectPool
+        )
 
         Card(
             shape = RoundedCornerShape(16.dp),
@@ -179,6 +191,8 @@ fun AddLiquidityScreen(
 @Composable
 fun RemoveLiquidityScreen(
     pool: LiquidityPool?,
+    allPools: List<LiquidityPool> = emptyList(),
+    onSelectPool: (LiquidityPool) -> Unit = {},
     onRemoveLiquidity: (poolId: String, percentage: Double) -> Unit,
     onBack: () -> Unit
 ) {
@@ -212,6 +226,12 @@ fun RemoveLiquidityScreen(
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = TextPrimary) }
             Text("Remove Liquidity", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = TextPrimary)
         }
+
+        UserAddedLiquidityPoolSelector(
+            selectedPoolId = pool.id,
+            allPools = allPools,
+            onSelectPool = onSelectPool
+        )
 
         Card(
             shape = RoundedCornerShape(16.dp),
@@ -345,6 +365,59 @@ fun RemoveLiquidityScreen(
                 text = if (pool.userSharePercent > 0.0) "Confirm Removal" else "No LP Share to Remove",
                 fontWeight = FontWeight.Bold
             )
+        }
+    }
+}
+
+@Composable
+private fun UserAddedLiquidityPoolSelector(
+    selectedPoolId: String,
+    allPools: List<LiquidityPool>,
+    onSelectPool: (LiquidityPool) -> Unit
+) {
+    val myPools = remember(allPools) {
+        allPools.filter { it.userLpBalance > 0.0 || it.userSharePercent > 0.0 }
+    }
+    if (myPools.isEmpty()) return
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = "Your Added Liquidity Pools (${myPools.size})",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = NeonCyan
+        )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(myPools) { p ->
+                val isSelected = p.id.equals(selectedPoolId, ignoreCase = true)
+                val shareFrac = (p.userSharePercent / 100.0).coerceIn(0.0, 1.0)
+                val addedA = p.reserveA * shareFrac
+                val addedB = p.reserveB * shareFrac
+                Surface(
+                    onClick = { onSelectPool(p) },
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (isSelected) NeonCyan.copy(alpha = 0.14f) else DarkSurfaceElevated,
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp,
+                        if (isSelected) NeonCyan else DarkSurfaceBorder
+                    )
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        Text(
+                            text = "${p.tokenA.symbol} / ${p.tokenB.symbol} (${p.feeTierPercent}%)",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isSelected) NeonCyan else TextPrimary
+                        )
+                        Text(
+                            text = "${"%.2f".format(addedA)} ${p.tokenA.symbol} + ${"%.2f".format(addedB)} ${p.tokenB.symbol}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = CryptoGreen,
+                            fontSize = 10.sp
+                        )
+                    }
+                }
+            }
         }
     }
 }

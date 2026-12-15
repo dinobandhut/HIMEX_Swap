@@ -340,4 +340,23 @@ class ExampleUnitTest {
         )
         assertTrue(invalidRes.isFailure)
     }
+
+    @Test
+    fun `verify multi-factory fallbacks include current and legacy factories and wallet connect resets LP`() {
+        assertEquals("0x4c63018CFaD35142a42A857Ee79eD9151ded019A", DexRepository.TATASWAP_FACTORY_ADDRESS)
+        assertTrue(
+            DexRepository.KNOWN_HIMEX_FACTORY_FALLBACKS.any {
+                it.equals("0xf3E14630FD3E2D710091518ebDca57173e054984", ignoreCase = true)
+            }
+        )
+
+        val repo = DexRepository()
+        val addRes = repo.addLiquidity("HMX-USDT", 10.0, 14.5)
+        assertTrue(addRes.isSuccess)
+        assertTrue(repo.pools.value.any { it.userLpBalance > 0.0 })
+
+        repo.connectWallet("0x2222222222222222222222222222222222222222")
+        assertTrue(repo.pools.value.all { it.userLpBalance == 0.0 && it.userSharePercent == 0.0 })
+    }
 }
+

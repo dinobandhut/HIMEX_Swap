@@ -94,6 +94,16 @@
         </div>
         <div id="homeLivePrices" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 text-xs"></div>
       </div>
+      <div class="card-dark rounded-xl p-4 space-y-2.5 border-cyan-500/30">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-300">Your Added Liquidity Positions</span>
+            <button type="button" onclick="scanOnChainUserLiquidityPositions(true)" class="px-2 py-0.5 rounded bg-[#0d111a] border border-gray-700 text-[10px] font-bold text-gray-200 hover:text-white">&#8635; Refresh</button>
+          </div>
+          <span id="homeLiquidityTotalUsd" class="text-xs font-extrabold text-emerald-400">$0.00</span>
+        </div>
+        <div id="homeLiquidityList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs text-gray-400">Connect wallet to view which coins you added liquidity to and your balances.</div>
+      </div>
     </section>
 
     <!-- 2. SWAP + D3.JS HISTORICAL OHLC PRICE CHART -->
@@ -199,6 +209,21 @@
           <button id="swapSubmitBtn" onclick="submitSwap()" class="w-full py-3.5 rounded-xl gold-bg font-extrabold text-sm">Execute Swap</button>
           <div id="swapNotice" class="text-xs text-center text-amber-300 hidden"></div>
         </div>
+      </div>
+
+      <!-- Added Liquidity Summary Directly Visible After Wallet Connect -->
+      <div id="swapLiquidityCard" class="w-full max-w-6xl card-dark rounded-2xl p-4 sm:p-5 space-y-3 border border-cyan-500/30">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="text-sm font-extrabold text-cyan-300">Your Added Liquidity (Coins &amp; Balances)</h3>
+            <button type="button" onclick="scanOnChainUserLiquidityPositions(true)" class="px-2.5 py-0.5 rounded-lg bg-[#0d111a] border border-gray-700 text-[11px] font-bold text-gray-200 hover:text-white">&#8635; Sync On-Chain</button>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="swapLiquidityTotalUsd" class="text-xs font-extrabold text-emerald-400">$0.00</span>
+            <button type="button" onclick="openPage('add-liq')" class="px-3 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-300 text-[11px] font-bold">+ Add Liquidity</button>
+          </div>
+        </div>
+        <div id="swapLiquidityList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs text-gray-400">Connect wallet to view which coins you added liquidity to and your LP balances.</div>
       </div>
     </section>
 
@@ -847,16 +872,16 @@
             </div>
           </div>
         </div>
-        <div>
-          <div class="text-xs font-bold text-gray-400 uppercase mb-2">Token Holdings &amp; Live USD Prices</div>
-          <div id="portTokensList" class="space-y-2 text-xs"></div>
-        </div>
         <div class="pt-2 border-t border-gray-800">
           <div class="flex items-center justify-between mb-2">
             <span class="text-xs font-bold text-cyan-300 uppercase">Your Added Liquidity Positions (LP)</span>
             <span id="portLiquidityTotalUsd" class="text-xs font-extrabold text-emerald-400">$0.00</span>
           </div>
           <div id="portLiquidityList" class="space-y-2 text-xs text-gray-400">Connect wallet to view your added liquidity positions.</div>
+        </div>
+        <div class="pt-2 border-t border-gray-800">
+          <div class="text-xs font-bold text-gray-400 uppercase mb-2">Token Holdings &amp; Live USD Prices</div>
+          <div id="portTokensList" class="space-y-2 text-xs"></div>
         </div>
       </div>
 

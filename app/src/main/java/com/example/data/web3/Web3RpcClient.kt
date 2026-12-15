@@ -106,19 +106,48 @@ class Web3RpcClient {
         factoryAddress: String,
         whmxAddress: String,
         walletAddress: String,
-        knownTokens: List<com.example.data.model.Token>
+        knownTokens: List<com.example.data.model.Token>,
+        extraFactoryAddresses: List<String> = emptyList(),
+        extraPoolAddresses: List<String> = emptyList()
     ): Result<List<OnChainPoolPosition>> = withContext(Dispatchers.IO) {
         try {
-            val cleanFactory = factoryAddress.trim()
             val cleanWallet = walletAddress.trim().removePrefix("0x").lowercase()
-            if (!cleanFactory.startsWith("0x") || cleanFactory.length != 42 || cleanWallet.length != 40) {
+            if (cleanWallet.length != 40) {
                 return@withContext Result.success(emptyList())
             }
 
-            // Factory.allPoolsLength() -> 0xefde4e64
-            val lenHex = ethCallRaw(rpcUrl, cleanFactory, "0xefde4e64")?.removePrefix("0x").orEmpty()
-            val totalPools = if (lenHex.isNotEmpty()) BigInteger(lenHex, 16).toInt().coerceIn(0, 100) else 0
-            if (totalPools <= 0) {
+            val candidateFactories = (listOf(factoryAddress) + extraFactoryAddresses)
+                .map { it.trim() }
+                .filter { it.startsWith("0x") && it.length == 42 && !it.equals("0x0000000000000000000000000000000000000000", ignoreCase = true) }
+                .distinctBy { it.lowercase() }
+
+            val discoveredPools = LinkedHashMap<String, String>()
+            for (fac in candidateFactories) {
+                // Factory.allPoolsLength() -> 0xefde4e64
+                val lenHex = ethCallRaw(rpcUrl, fac, "0xefde4e64")?.removePrefix("0x").orEmpty()
+                val totalPools = if (lenHex.isNotEmpty()) BigInteger(lenHex, 16).toInt().coerceIn(0, 100) else 0
+                for (i in 0 until totalPools) {
+                    // Factory.allPools(uint256) -> 0x41d1de97
+                    val poolCall = "0x41d1de97" + i.toString(16).padStart(64, '0')
+                    val poolHex = ethCallRaw(rpcUrl, fac, poolCall)?.removePrefix("0x").orEmpty()
+                    if (poolHex.length < 40) continue
+                    val poolAddr = "0x" + poolHex.takeLast(40)
+                    if (!poolAddr.equals("0x0000000000000000000000000000000000000000", ignoreCase = true)) {
+                        discoveredPools.putIfAbsent(poolAddr.lowercase(), poolAddr)
+                    }
+                }
+            }
+
+            for (extraPool in extraPoolAddresses) {
+                val cleanPool = extraPool.trim()
+                if (cleanPool.startsWith("0x") && cleanPool.length == 42 &&
+                    !cleanPool.equals("0x0000000000000000000000000000000000000000", ignoreCase = true)
+                ) {
+                    discoveredPools.putIfAbsent(cleanPool.lowercase(), cleanPool)
+                }
+            }
+
+            if (discoveredPools.isEmpty()) {
                 return@withContext Result.success(emptyList())
             }
 
@@ -127,14 +156,7 @@ class Web3RpcClient {
             val lpCallData = "0x70a08231" + cleanWallet.padStart(64, '0')
             val positions = mutableListOf<OnChainPoolPosition>()
 
-            for (i in 0 until totalPools) {
-                // Factory.allPools(uint256) -> 0x41d1de97
-                val poolCall = "0x41d1de97" + i.toString(16).padStart(64, '0')
-                val poolHex = ethCallRaw(rpcUrl, cleanFactory, poolCall)?.removePrefix("0x").orEmpty()
-                if (poolHex.length < 40) continue
-                val poolAddr = "0x" + poolHex.takeLast(40)
-                if (poolAddr.equals("0x0000000000000000000000000000000000000000", ignoreCase = true)) continue
-
+            for (poolAddr in discoveredPools.values) {
                 val lpHex = ethCallRaw(rpcUrl, poolAddr, lpCallData)?.removePrefix("0x").orEmpty()
                 val userLpRaw = if (lpHex.isNotEmpty()) BigInteger(lpHex, 16) else BigInteger.ZERO
                 if (userLpRaw <= BigInteger.ZERO) continue

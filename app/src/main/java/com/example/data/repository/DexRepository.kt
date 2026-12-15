@@ -11,6 +11,9 @@ import com.example.data.model.TransactionRecord
 import com.example.data.model.TransactionType
 import com.example.data.web3.TokenContractInfo
 import com.example.data.web3.Web3RpcClient
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,6 +48,10 @@ class DexRepository(
         const val OFFICIAL_HMX_TOKEN_ADDRESS: String = "0x3F6208Bf4649cD73FeC075c6e8d2DE0085f93A5e"
         const val OFFICIAL_USDT_TOKEN_ADDRESS: String = "0xD12d504A354B19EF4ED51F1af7B3D4cba9B13438"
         const val OFFICIAL_OWNER_WALLET: String = "0x3f48248FFE235a5205d1D781fB6c852c71fc1556"
+        val KNOWN_HIMEX_FACTORY_FALLBACKS: List<String> = listOf(
+            "0xf3E14630FD3E2D710091518ebDca57173e054984",
+            "0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb"
+        )
     }
 
     // Current Active Network
@@ -108,6 +115,7 @@ class DexRepository(
         _connectedWallet.value = address.trim()
         _walletNativeBalance.value = 0.0
         _tokens.update { list -> list.map { it.copy(userBalance = 0.0) } }
+        _pools.update { list -> list.map { it.copy(userLpBalance = 0.0, userSharePercent = 0.0) } }
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
             refreshWalletBalance()
         }
@@ -209,21 +217,38 @@ class DexRepository(
             }
         }
 
-        // Sync real ERC-20 / BEP-20 token balances across all EVM networks
+        // Sync real ERC-20 / BEP-20 token balances + HIMEX LP positions in parallel
         if (net.isEvm) {
             val currentList = _tokens.value
-            val updatedBalances = mutableMapOf<String, Double>()
-            for (token in currentList) {
-                if (token.symbol.equals(net.symbol, ignoreCase = true) ||
-                    token.address.equals("0x0000000000000000000000000000000000001010", ignoreCase = true) ||
-                    !token.address.startsWith("0x") ||
-                    token.address.length != 42
-                ) continue
-                val balRes = rpcClient.getErc20Balance(net.rpcUrl, token.address, cleanAddr, token.decimals)
-                balRes.onSuccess { bal ->
-                    updatedBalances[token.address.lowercase()] = bal
+            val himexRpc = SupportedNetworks.firstOrNull { it.id == "himex" }?.rpcUrl ?: net.rpcUrl
+
+            val (updatedBalances, lpRes) = coroutineScope {
+                val balDeferred = currentList.mapNotNull { token ->
+                    if (token.symbol.equals(net.symbol, ignoreCase = true) ||
+                        token.address.equals("0x0000000000000000000000000000000000001010", ignoreCase = true) ||
+                        !token.address.startsWith("0x") ||
+                        token.address.length != 42
+                    ) null else async {
+                        val res = rpcClient.getErc20Balance(net.rpcUrl, token.address, cleanAddr, token.decimals)
+                        res.getOrNull()?.let { token.address.lowercase() to it }
+                    }
                 }
+
+                val lpDeferred = async {
+                    rpcClient.fetchFactoryLiquidityPositions(
+                        rpcUrl = himexRpc,
+                        factoryAddress = _protocolStats.value.officialFactoryAddress,
+                        whmxAddress = OFFICIAL_WHMX_ADDRESS,
+                        walletAddress = cleanAddr,
+                        knownTokens = currentList,
+                        extraFactoryAddresses = KNOWN_HIMEX_FACTORY_FALLBACKS,
+                        extraPoolAddresses = listOf(_protocolStats.value.officialPoolAddress)
+                    )
+                }
+
+                balDeferred.awaitAll().filterNotNull().toMap() to lpDeferred.await()
             }
+
             if (updatedBalances.isNotEmpty()) {
                 _tokens.update { list ->
                     list.map { t ->
@@ -233,58 +258,49 @@ class DexRepository(
                 }
             }
 
-            if (net.id == "himex") {
-                val lpRes = rpcClient.fetchFactoryLiquidityPositions(
-                    rpcUrl = net.rpcUrl,
-                    factoryAddress = _protocolStats.value.officialFactoryAddress,
-                    whmxAddress = OFFICIAL_WHMX_ADDRESS,
-                    walletAddress = cleanAddr,
-                    knownTokens = _tokens.value
-                )
-                lpRes.onSuccess { onChainPositions ->
-                    val tokenByAddr = _tokens.value.associateBy { it.address.lowercase() }
-                    _pools.update { existing ->
-                        val mutable = existing.toMutableList()
-                        for (pos in onChainPositions) {
-                            val tokA = tokenByAddr[pos.tokenA.address.lowercase()] ?: pos.tokenA
-                            val tokB = tokenByAddr[pos.tokenB.address.lowercase()] ?: pos.tokenB
-                            val tvl = (pos.reserveA * tokA.priceUsd) + (pos.reserveB * tokB.priceUsd)
-                            val existingIdx = mutable.indexOfFirst { p ->
-                                p.id.equals(pos.poolAddress, ignoreCase = true) ||
-                                    (matchesPairSymbols(p, tokA.symbol, tokB.symbol) &&
-                                        kotlin.math.abs(p.feeTierPercent - pos.feeTierPercent) < 0.01)
-                            }
-                            if (existingIdx >= 0) {
-                                mutable[existingIdx] = mergeOnChainPoolPosition(
-                                    old = mutable[existingIdx],
-                                    pos = pos,
-                                    tokA = tokA,
-                                    tokB = tokB,
-                                    networkId = net.id
-                                )
-                            } else {
-                                mutable.add(
-                                    0,
-                                    LiquidityPool(
-                                        id = pos.poolAddress,
-                                        tokenA = tokA,
-                                        tokenB = tokB,
-                                        feeTierPercent = pos.feeTierPercent,
-                                        reserveA = pos.reserveA,
-                                        reserveB = pos.reserveB,
-                                        tvlUsd = tvl,
-                                        volume24h = 0.0,
-                                        feeAprPercent = 25.0,
-                                        userLpBalance = pos.userLpBalance,
-                                        userSharePercent = pos.userSharePercent,
-                                        networkId = net.id,
-                                        isUserDeployed = true
-                                    )
-                                )
-                            }
+            lpRes.onSuccess { onChainPositions ->
+                val tokenByAddr = _tokens.value.associateBy { it.address.lowercase() }
+                _pools.update { existing ->
+                    val mutable = existing.toMutableList()
+                    for (pos in onChainPositions) {
+                        val tokA = tokenByAddr[pos.tokenA.address.lowercase()] ?: pos.tokenA
+                        val tokB = tokenByAddr[pos.tokenB.address.lowercase()] ?: pos.tokenB
+                        val tvl = (pos.reserveA * tokA.priceUsd) + (pos.reserveB * tokB.priceUsd)
+                        val existingIdx = mutable.indexOfFirst { p ->
+                            p.id.equals(pos.poolAddress, ignoreCase = true) ||
+                                (matchesPairSymbols(p, tokA.symbol, tokB.symbol) &&
+                                    kotlin.math.abs(p.feeTierPercent - pos.feeTierPercent) < 0.01)
                         }
-                        mutable
+                        if (existingIdx >= 0) {
+                            mutable[existingIdx] = mergeOnChainPoolPosition(
+                                old = mutable[existingIdx],
+                                pos = pos,
+                                tokA = tokA,
+                                tokB = tokB,
+                                networkId = "himex"
+                            )
+                        } else {
+                            mutable.add(
+                                0,
+                                LiquidityPool(
+                                    id = pos.poolAddress,
+                                    tokenA = tokA,
+                                    tokenB = tokB,
+                                    feeTierPercent = pos.feeTierPercent,
+                                    reserveA = pos.reserveA,
+                                    reserveB = pos.reserveB,
+                                    tvlUsd = tvl,
+                                    volume24h = 0.0,
+                                    feeAprPercent = 25.0,
+                                    userLpBalance = pos.userLpBalance,
+                                    userSharePercent = pos.userSharePercent,
+                                    networkId = "himex",
+                                    isUserDeployed = true
+                                )
+                            )
+                        }
                     }
+                    mutable
                 }
             }
         }
