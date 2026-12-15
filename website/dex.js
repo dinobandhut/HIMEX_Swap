@@ -2181,8 +2181,9 @@ function encodeErc20Approve(spenderAddr, amountWei) {
 }
 
 async function waitForTxReceipt(txHash, maxWaitMs = 45000) {
+  const timeoutMs = (typeof maxWaitMs === "number" && Number.isFinite(maxWaitMs) && maxWaitMs > 0) ? maxWaitMs : 45000;
   const started = Date.now();
-  while (Date.now() - started < maxWaitMs) {
+  while (Date.now() - started < timeoutMs) {
     try {
       const receipt = await rpcRequest("eth_getTransactionReceipt", [txHash]);
       if (receipt && receipt.blockNumber) {
@@ -2712,7 +2713,7 @@ async function sendOwnerAdminFeeTx(targetContract, calldata, label) {
   const txHash = await provider.request({ method: "eth_sendTransaction", params: [txParams] });
   const expUrl = `${himexNet.explorer}/tx/${txHash}`;
   setAdminFeeStatus(`${escapeHtml(label)} sent — waiting confirmation... (<a href="${expUrl}" target="_blank" class="underline">${txHash.slice(0, 12)}...</a>)`, "info");
-  const receipt = await waitForTxReceipt(txHash, himexNet.rpc);
+  const receipt = await waitForTxReceipt(txHash);
   if (!receipt) {
     setAdminFeeStatus(`${escapeHtml(label)} submitted (pending confirmation): <a href="${expUrl}" target="_blank" class="underline">${txHash.slice(0, 14)}...</a>`, "info");
     return txHash;
@@ -4345,17 +4346,15 @@ async function submitListToken() {
       const listingFeeUsdt = getEffectiveListingFeeUsdt();
       const listingFeeStr = listingFeeUsdt.toFixed(2);
       if (!isOwnerWalletConnected() && usdtToken && listingFeeUsdt > 0) {
-        msg.innerText = `1/2 Approving ${listingFeeStr} USDT for HIMEX Swap Listing contract...`;
         msg.className = "text-xs text-center text-yellow-400";
-        msg.classList.remove("hidden");
-        await provider.request({
-          method: "eth_sendTransaction",
-          params: [{
-            from: walletAddress,
-            to: usdtToken.address,
-            data: encodeErc20Approve(cfg.listing, toWeiBigInt(String(listingFeeUsdt), usdtToken.decimals || 18))
-          }]
-        });
+        await ensureErc20Allowance(
+          provider,
+          usdtToken.address,
+          cfg.listing,
+          toWeiBigInt(String(listingFeeUsdt), usdtToken.decimals || 18),
+          msg,
+          "USDT"
+        );
       }
       msg.innerText = isOwnerWalletConnected()
         ? `Listing ${tokenSym} with 0.00 USDT Owner Exemption via HIMEX Swap...`
@@ -5362,7 +5361,10 @@ async function submitBridgeTransfer() {
     notice.classList.remove("hidden");
     await ensureEvmChain(provider, srcNet);
 
-    const vaultAddr = (bridgeConfigCache.vaults && bridgeConfigCache.vaults[srcKey]) || OFFICIAL_FEE_RECEIVER;
+    const cfg = getContractConfig();
+    const vaultAddr = (srcKey === "himex" || srcKey === "tataservice")
+      ? (cfg.bridgeVault || (bridgeConfigCache.vaults && bridgeConfigCache.vaults[srcKey]) || OFFICIAL_BRIDGE_VAULT_HIMEX)
+      : ((bridgeConfigCache.vaults && bridgeConfigCache.vaults[srcKey]) || getEffectiveFeeReceiver());
     const amountWei = toWeiBigInt(amtStr, srcTok.decimals || 18);
     if (amountWei <= 0n) throw new Error("Amount too small.");
 
