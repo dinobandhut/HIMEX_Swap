@@ -60,9 +60,9 @@ const RPC_FALLBACKS = {
 
 const OFFICIAL_FEE_RECEIVER = "0x3f48248FFE235a5205d1D781fB6c852c71fc1556";
 const OFFICIAL_OWNER_WALLET = "0x3f48248FFE235a5205d1D781fB6c852c71fc1556";
-const OFFICIAL_FACTORY_ADDRESS = "0xf3E14630FD3E2D710091518ebDca57173e054984";
+const OFFICIAL_FACTORY_ADDRESS = "0x4c63018CFaD35142a42A857Ee79eD9151ded019A";
 const OFFICIAL_POOL_ADDRESS = "0x511351296219cdE1CF143eEc5f5800B0bA193BCE";
-const OFFICIAL_ROUTER_ADDRESS = "0x5A6d48dEa74a24C2673Db1A03D5a14524990b056";
+const OFFICIAL_ROUTER_ADDRESS = "0x17dc53C8808f11e2705A4B73179168F87ED718d2";
 const OFFICIAL_WHMX_ADDRESS = "0xE5af504d76F0633f1aad461007BD97C3DF234549";
 const OFFICIAL_LISTING_FEE_ADDRESS = "0x1745C4791C3cDe6a4573CDAb4f96DB0395fcB1Cf";
 const OFFICIAL_FEE_MANAGER_ADDRESS = "0x0c195247697eaD9F1a4c4F523c1806FEAde19101";
@@ -194,7 +194,14 @@ let wcProjectIdCache = _storedWcId.length >= 16 ? _storedWcId : DEFAULT_WC_PROJE
 if (_storedWcId !== wcProjectIdCache) {
   try { localStorage.setItem("tataswap_wc_project_id", wcProjectIdCache); } catch {}
 }
-let factoryAddressCache = (localStorage.getItem("tataswap_factory_addr") || "").trim() || OFFICIAL_FACTORY_ADDRESS;
+const _rawStoredFactory = (localStorage.getItem("tataswap_factory_addr") || "").trim();
+const _isStaleFactory =
+  _rawStoredFactory.toLowerCase() === "0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb" ||
+  _rawStoredFactory.toLowerCase() === "0xf3e14630fd3e2d710091518ebdca57173e054984";
+let factoryAddressCache = (!_rawStoredFactory || _isStaleFactory) ? OFFICIAL_FACTORY_ADDRESS : _rawStoredFactory;
+if (_isStaleFactory || !_rawStoredFactory) {
+  try { localStorage.setItem("tataswap_factory_addr", factoryAddressCache); } catch {}
+}
 const _rawStoredPool = (localStorage.getItem("tataswap_pool_addr") || "").trim();
 const _isLegacyPool = _rawStoredPool.toLowerCase() === "0xc1b48aa32ba8e5fe1754aafc871475dfe358cba5";
 let poolAddressCache = (!_rawStoredPool || _isLegacyPool) ? OFFICIAL_POOL_ADDRESS : _rawStoredPool;
@@ -204,7 +211,9 @@ if (_isLegacyPool || !_rawStoredPool) {
 const _rawStoredRouter = (localStorage.getItem("tataswap_router_addr") || "").trim();
 const _isStaleRouter =
   _rawStoredRouter.toLowerCase() === "0xc621b4d0456e83a9a89541b366d0cdbcde35a2ee" ||
+  _rawStoredRouter.toLowerCase() === "0x5a6d48dea74a24c2673db1a03d5a14524990b056" ||
   _rawStoredRouter.toLowerCase() === OFFICIAL_FACTORY_ADDRESS.toLowerCase() ||
+  _rawStoredRouter.toLowerCase() === "0xf3e14630fd3e2d710091518ebdca57173e054984" ||
   _rawStoredRouter.toLowerCase() === "0x6f04da57c7ec4de6627e754c3379e484399505d2";
 let routerAddressCache = (!_rawStoredRouter || _isStaleRouter) ? OFFICIAL_ROUTER_ADDRESS : _rawStoredRouter;
 if (_isStaleRouter || !_rawStoredRouter) {
@@ -593,15 +602,19 @@ async function syncFromBackend() {
       if (cfg?.walletConnectProjectId && !localStorage.getItem("tataswap_wc_project_id")) {
         wcProjectIdCache = cfg.walletConnectProjectId;
       }
-      if (cfg?.factoryAddress && !localStorage.getItem("tataswap_factory_addr")) {
-        factoryAddressCache = cfg.factoryAddress;
+      if (cfg?.factoryAddress) {
+        const storedF = (localStorage.getItem("tataswap_factory_addr") || "").trim().toLowerCase();
+        if (!storedF || storedF === "0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb" || storedF === "0xf3e14630fd3e2d710091518ebdca57173e054984") {
+          factoryAddressCache = cfg.factoryAddress;
+          localStorage.setItem("tataswap_factory_addr", cfg.factoryAddress);
+        }
       }
       if (cfg?.poolAddress && !localStorage.getItem("tataswap_pool_addr")) {
         poolAddressCache = cfg.poolAddress;
       }
       if (cfg?.contracts?.router) {
-        const storedR = (localStorage.getItem("tataswap_router_addr") || "").trim();
-        if (!storedR || storedR.toLowerCase() === "0xc621b4d0456e83a9a89541b366d0cdbcde35a2ee") {
+        const storedR = (localStorage.getItem("tataswap_router_addr") || "").trim().toLowerCase();
+        if (!storedR || storedR === "0xc621b4d0456e83a9a89541b366d0cdbcde35a2ee" || storedR === "0x5a6d48dea74a24c2673db1a03d5a14524990b056") {
           routerAddressCache = cfg.contracts.router;
           localStorage.setItem("tataswap_router_addr", cfg.contracts.router);
         }
@@ -2475,6 +2488,8 @@ function getContractConfig() {
     routerLow === "0xc621b4d0456e83a9a89541b366d0cdbcde35a2ee" ||
     routerLow === "0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb" ||
     routerLow === "0xafde735ca2943a7f6bd46bf751332c5ef508b381" ||
+    routerLow === "0x5a6d48dea74a24c2673db1a03d5a14524990b056" ||
+    routerLow === "0xf3e14630fd3e2d710091518ebdca57173e054984" ||
     routerLow === OFFICIAL_FACTORY_ADDRESS.toLowerCase() ||
     routerLow === "0x6f04da57c7ec4de6627e754c3379e484399505d2";
   const safeRouter = isBadRouter ? (routerAddressCache || OFFICIAL_ROUTER_ADDRESS) : storedRouter;
@@ -2484,7 +2499,8 @@ function getContractConfig() {
     ? (poolAddressCache || OFFICIAL_POOL_ADDRESS)
     : storedPool;
   const storedFactory = (localStorage.getItem("tataswap_factory_addr") || "").trim();
-  const safeFactory = (!storedFactory || storedFactory.toLowerCase() === "0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb")
+  const factoryLow = storedFactory.toLowerCase();
+  const safeFactory = (!storedFactory || factoryLow === "0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb" || factoryLow === "0xf3e14630fd3e2d710091518ebdca57173e054984")
     ? (factoryAddressCache || OFFICIAL_FACTORY_ADDRESS)
     : storedFactory;
   const storedWhmx = (localStorage.getItem("tataswap_whmx_addr") || localStorage.getItem("tataswap_wtata_addr") || "").trim();

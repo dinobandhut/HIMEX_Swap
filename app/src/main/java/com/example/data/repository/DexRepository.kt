@@ -27,13 +27,17 @@ class DexRepository(
             com.example.BuildConfig.WALLETCONNECT_PROJECT_ID.ifBlank { "58ad26007a1212b3406b582c93228d50" }
         val TATASWAP_FACTORY_ADDRESS: String =
             com.example.BuildConfig.TATASWAP_FACTORY_ADDRESS
-                .takeIf { it.isNotBlank() && !it.equals("0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb", ignoreCase = true) }
-                ?: "0xf3E14630FD3E2D710091518ebDca57173e054984"
+                .takeIf {
+                    it.isNotBlank() &&
+                        !it.equals("0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb", ignoreCase = true) &&
+                        !it.equals("0xf3E14630FD3E2D710091518ebDca57173e054984", ignoreCase = true)
+                }
+                ?: "0x4c63018CFaD35142a42A857Ee79eD9151ded019A"
         val TATASWAP_POOL_ADDRESS: String =
             com.example.BuildConfig.TATASWAP_POOL_ADDRESS
                 .takeIf { it.isNotBlank() && !it.equals("0xf0aefa9407a0181390653d99f4a7b9d489884028", ignoreCase = true) }
                 ?: "0x511351296219cdE1CF143eEc5f5800B0bA193BCE"
-        const val TATASWAP_ROUTER_ADDRESS: String = "0x5A6d48dEa74a24C2673Db1A03D5a14524990b056"
+        const val TATASWAP_ROUTER_ADDRESS: String = "0x17dc53C8808f11e2705A4B73179168F87ED718d2"
         const val OFFICIAL_WHMX_ADDRESS: String = "0xE5af504d76F0633f1aad461007BD97C3DF234549"
         const val OFFICIAL_LISTING_FEE_ADDRESS: String = "0x1745C4791C3cDe6a4573CDAb4f96DB0395fcB1Cf"
         const val OFFICIAL_FEE_MANAGER_ADDRESS: String = "0x0c195247697eaD9F1a4c4F523c1806FEAde19101"
