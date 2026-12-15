@@ -437,24 +437,16 @@ class DexViewModel(
         if (addr.isEmpty()) return
 
         viewModelScope.launch {
-            _listingState.update { it.copy(isInspecting = true, errorMessage = null) }
+            _listingState.update { it.copy(isInspecting = true, detectedInfo = null, errorMessage = null) }
             val result = repository.inspectContractOnChain(addr)
             result.onSuccess { info ->
-                _listingState.update { it.copy(isInspecting = false, detectedInfo = info) }
+                _listingState.update { it.copy(isInspecting = false, detectedInfo = info, errorMessage = null) }
             }.onFailure { err ->
-                // Still allow proceeding with detected or testnet fallback
                 _listingState.update {
                     it.copy(
                         isInspecting = false,
-                        detectedInfo = TokenContractInfo(
-                            address = addr,
-                            name = "Community Token",
-                            symbol = "COMM",
-                            decimals = 18,
-                            totalSupply = "10,000,000",
-                            isVerifiedContract = false
-                        ),
-                        errorMessage = "Notice: ${err.message}. Configured with default standard ERC20 interface."
+                        detectedInfo = null,
+                        errorMessage = err.message ?: "Unable to verify token contract on-chain."
                     )
                 }
             }

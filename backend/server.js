@@ -858,12 +858,20 @@ app.post('/api/events/token-listed', async (req, res) => {
   }
 
   const ownerExempt = isOwnerWallet(listedBy);
-  if (!ownerExempt && (!feeReceiver || feeReceiver.toLowerCase() !== OFFICIAL_FEE_RECEIVER)) {
+  if (!ownerExempt && (!feeReceiver || feeReceiver.trim().toLowerCase() !== OFFICIAL_FEE_RECEIVER)) {
     return res.status(400).json({
       error: `Fee receiver must match official DEX wallet: ${OFFICIAL_FEE_RECEIVER}`,
     });
   }
 
+  const cleanTokenAddress = tokenAddress.trim();
+  const cleanListedBy = listedBy.trim();
+  const cleanTxHash = txHash.trim();
+  const cleanName = String(name || 'Custom Token').trim().slice(0, 100) || 'Custom Token';
+  const cleanSymbol = String(symbol || 'TKN').trim().toUpperCase().slice(0, 20) || 'TKN';
+  const cleanDecimals = Number.isFinite(parseInt(decimals, 10))
+    ? Math.max(0, Math.min(36, parseInt(decimals, 10)))
+    : 18;
   const effectiveFeePaid = ownerExempt ? 0 : (parseFloat(feePaid) || LISTING_FEE_USDT);
 
   try {
@@ -876,7 +884,7 @@ app.post('/api/events/token-listed', async (req, res) => {
   try {
     // Verify transaction actually exists and succeeded on-chain via Mainnet RPC
     const targetChain = RPC_URLS[chain] ? chain : 'himex';
-    const receipt = await callRpc(targetChain, 'eth_getTransactionReceipt', [txHash]);
+    const receipt = await callRpc(targetChain, 'eth_getTransactionReceipt', [cleanTxHash]);
     if (!receipt || receipt.status !== '0x1') {
       return res.status(400).json({ error: 'Transaction not found or reverted on blockchain.' });
     }
@@ -884,32 +892,55 @@ app.post('/api/events/token-listed', async (req, res) => {
 
     await client.query('BEGIN');
 
-    await client.query(
-      `INSERT INTO tokens (address, name, symbol, decimals, is_verified, listed_by, listing_tx_hash)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       ON CONFLICT (address) DO NOTHING`,
-      [tokenAddress, name, symbol, parseInt(decimals, 10) || 18, ownerExempt, listedBy, txHash]
+    const existingToken = await client.query(
+      'SELECT address FROM tokens WHERE LOWER(address) = LOWER($1) LIMIT 1',
+      [cleanTokenAddress]
     );
+    if (existingToken.rows.length === 0) {
+      await client.query(
+        `INSERT INTO tokens (address, name, symbol, decimals, is_verified, listed_by, listing_tx_hash)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         ON CONFLICT (address) DO NOTHING`,
+        [cleanTokenAddress, cleanName, cleanSymbol, cleanDecimals, ownerExempt, cleanListedBy, cleanTxHash]
+      );
+    }
 
     const listingResult = await client.query(
       `INSERT INTO token_listings (token_address, name, symbol, decimals, listed_by, fee_paid, fee_receiver, tx_hash, block_number)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       ON CONFLICT (tx_hash) DO NOTHING
        RETURNING *`,
       [
-        tokenAddress,
-        name,
-        symbol,
-        parseInt(decimals, 10) || 18,
-        listedBy,
+        cleanTokenAddress,
+        cleanName,
+        cleanSymbol,
+        cleanDecimals,
+        cleanListedBy,
         effectiveFeePaid,
         OFFICIAL_FEE_RECEIVER,
-        txHash,
+        cleanTxHash,
         blockNumber,
       ]
     );
 
+    let listingRow = listingResult.rows[0] || null;
+    let duplicate = false;
+    if (!listingRow) {
+      duplicate = true;
+      const existingListing = await client.query(
+        'SELECT * FROM token_listings WHERE LOWER(tx_hash) = LOWER($1) LIMIT 1',
+        [cleanTxHash]
+      );
+      listingRow = existingListing.rows[0] || null;
+    }
+
     await client.query('COMMIT');
-    res.status(201).json({ success: true, ownerFeeExempt: ownerExempt, listing: listingResult.rows[0] });
+    res.status(duplicate ? 200 : 201).json({
+      success: true,
+      duplicate,
+      ownerFeeExempt: ownerExempt,
+      listing: listingRow,
+    });
   } catch (err) {
     await client.query('ROLLBACK');
     res.status(500).json({ error: err.message });

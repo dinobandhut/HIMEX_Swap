@@ -154,7 +154,7 @@ class DexRepository(
             list.map { pool ->
                 val updatedA = updatedBySymbol[pool.tokenA.symbol] ?: pool.tokenA
                 val updatedB = updatedBySymbol[pool.tokenB.symbol] ?: pool.tokenB
-                val newReserveB = if (updatedB.priceUsd > 0.0 && updatedA.priceUsd > 0.0) {
+                val newReserveB = if (!pool.id.startsWith("0x") && updatedB.priceUsd > 0.0 && updatedA.priceUsd > 0.0) {
                     pool.reserveA * (updatedA.priceUsd / updatedB.priceUsd)
                 } else {
                     pool.reserveB
@@ -232,7 +232,96 @@ class DexRepository(
                     }
                 }
             }
+
+            if (net.id == "himex") {
+                val lpRes = rpcClient.fetchFactoryLiquidityPositions(
+                    rpcUrl = net.rpcUrl,
+                    factoryAddress = _protocolStats.value.officialFactoryAddress,
+                    whmxAddress = OFFICIAL_WHMX_ADDRESS,
+                    walletAddress = cleanAddr,
+                    knownTokens = _tokens.value
+                )
+                lpRes.onSuccess { onChainPositions ->
+                    val tokenByAddr = _tokens.value.associateBy { it.address.lowercase() }
+                    _pools.update { existing ->
+                        val mutable = existing.toMutableList()
+                        for (pos in onChainPositions) {
+                            val tokA = tokenByAddr[pos.tokenA.address.lowercase()] ?: pos.tokenA
+                            val tokB = tokenByAddr[pos.tokenB.address.lowercase()] ?: pos.tokenB
+                            val tvl = (pos.reserveA * tokA.priceUsd) + (pos.reserveB * tokB.priceUsd)
+                            val existingIdx = mutable.indexOfFirst { p ->
+                                p.id.equals(pos.poolAddress, ignoreCase = true) ||
+                                    (matchesPairSymbols(p, tokA.symbol, tokB.symbol) &&
+                                        kotlin.math.abs(p.feeTierPercent - pos.feeTierPercent) < 0.01)
+                            }
+                            if (existingIdx >= 0) {
+                                mutable[existingIdx] = mergeOnChainPoolPosition(
+                                    old = mutable[existingIdx],
+                                    pos = pos,
+                                    tokA = tokA,
+                                    tokB = tokB,
+                                    networkId = net.id
+                                )
+                            } else {
+                                mutable.add(
+                                    0,
+                                    LiquidityPool(
+                                        id = pos.poolAddress,
+                                        tokenA = tokA,
+                                        tokenB = tokB,
+                                        feeTierPercent = pos.feeTierPercent,
+                                        reserveA = pos.reserveA,
+                                        reserveB = pos.reserveB,
+                                        tvlUsd = tvl,
+                                        volume24h = 0.0,
+                                        feeAprPercent = 25.0,
+                                        userLpBalance = pos.userLpBalance,
+                                        userSharePercent = pos.userSharePercent,
+                                        networkId = net.id,
+                                        isUserDeployed = true
+                                    )
+                                )
+                            }
+                        }
+                        mutable
+                    }
+                }
+            }
         }
+    }
+
+    internal fun mergeOnChainPoolPosition(
+        old: LiquidityPool,
+        pos: com.example.data.web3.OnChainPoolPosition,
+        tokA: Token,
+        tokB: Token,
+        networkId: String
+    ): LiquidityPool {
+        fun norm(s: String) = if (s.equals("WHMX", ignoreCase = true)) "HMX" else s.uppercase()
+        val sameOrder = old.tokenA.address.equals(tokA.address, ignoreCase = true) ||
+            norm(old.tokenA.symbol) == norm(tokA.symbol)
+        val alignedResA = if (sameOrder) pos.reserveA else pos.reserveB
+        val alignedResB = if (sameOrder) pos.reserveB else pos.reserveA
+        val tvl = (pos.reserveA * tokA.priceUsd) + (pos.reserveB * tokB.priceUsd)
+        return old.copy(
+            id = pos.poolAddress,
+            reserveA = alignedResA,
+            reserveB = alignedResB,
+            tvlUsd = if (tvl > 0.0) tvl else old.tvlUsd,
+            userLpBalance = pos.userLpBalance,
+            userSharePercent = pos.userSharePercent,
+            networkId = networkId,
+            isUserDeployed = true
+        )
+    }
+
+    private fun matchesPairSymbols(pool: LiquidityPool, symA: String, symB: String): Boolean {
+        fun norm(s: String) = if (s.equals("WHMX", ignoreCase = true)) "HMX" else s.uppercase()
+        val pA = norm(pool.tokenA.symbol)
+        val pB = norm(pool.tokenB.symbol)
+        val tA = norm(symA)
+        val tB = norm(symB)
+        return (pA == tA && pB == tB) || (pA == tB && pB == tA)
     }
 
     fun buildWalletDappDeepLink(walletType: String): String {
@@ -407,6 +496,10 @@ class DexRepository(
         initialPriceUsd: Double,
         callerWallet: String? = _connectedWallet.value
     ): Result<TransactionRecord> {
+        val cleanContract = contractAddress.trim()
+        if (!Regex("^0x[0-9a-fA-F]{40}$").matches(cleanContract)) {
+            return Result.failure(Exception("Invalid 42-character 0x token contract address."))
+        }
         val isOwner = isAppOwnerWallet(callerWallet)
         if (_protocolStats.value.isEmergencyPaused && !isOwner) {
             return Result.failure(Exception("HIMEX Swap contracts are currently paused by the administrator."))
@@ -556,20 +649,28 @@ class DexRepository(
             ?: return Result.failure(Exception("Pool not found"))
 
         val addedTvl = (amountA * pool.tokenA.priceUsd) + (amountB * pool.tokenB.priceUsd)
-        val mintedLp = (amountA / pool.reserveA) * pool.userLpBalance.coerceAtLeast(10.0)
 
         _pools.update { list ->
             list.map { p ->
                 if (p.id == poolId) {
+                    val oldUserA = p.reserveA * (p.userSharePercent / 100.0)
                     val newResA = p.reserveA + amountA
                     val newResB = p.reserveB + amountB
+                    val mintedLp = if (p.userLpBalance > 0.0 && oldUserA > 0.0) {
+                        (amountA / oldUserA) * p.userLpBalance
+                    } else {
+                        kotlin.math.sqrt((amountA * amountB).coerceAtLeast(0.0))
+                    }
                     val newLp = p.userLpBalance + mintedLp
+                    val newSharePercent = if (newResA > 0.0) {
+                        (((oldUserA + amountA) / newResA) * 100.0).coerceIn(0.0, 100.0)
+                    } else 0.0
                     p.copy(
                         reserveA = newResA,
                         reserveB = newResB,
                         tvlUsd = p.tvlUsd + addedTvl,
                         userLpBalance = newLp,
-                        userSharePercent = (newLp / (newLp + 500.0)) * 100.0
+                        userSharePercent = newSharePercent
                     )
                 } else p
             }
@@ -604,13 +705,22 @@ class DexRepository(
         _pools.update { list ->
             list.map { p ->
                 if (p.id == poolId) {
-                    val newLp = p.userLpBalance * (1.0 - fraction)
+                    val oldUserA = p.reserveA * (p.userSharePercent / 100.0)
+                    val remainingUserA = (oldUserA - returnA).coerceAtLeast(0.0)
+                    val newResA = (p.reserveA - returnA).coerceAtLeast(0.0001)
+                    val newResB = (p.reserveB - returnB).coerceAtLeast(0.0001)
+                    val newLp = if (fraction >= 0.9999) 0.0 else p.userLpBalance * (1.0 - fraction)
+                    val newSharePercent = if (fraction >= 0.9999 || newLp <= 0.0) {
+                        0.0
+                    } else {
+                        ((remainingUserA / newResA) * 100.0).coerceIn(0.0, 100.0)
+                    }
                     p.copy(
                         userLpBalance = newLp,
-                        userSharePercent = p.userSharePercent * (1.0 - fraction),
-                        reserveA = (p.reserveA - returnA).coerceAtLeast(1.0),
-                        reserveB = (p.reserveB - returnB).coerceAtLeast(1.0),
-                        tvlUsd = (p.tvlUsd - (returnA * p.tokenA.priceUsd + returnB * p.tokenB.priceUsd)).coerceAtLeast(100.0)
+                        userSharePercent = newSharePercent,
+                        reserveA = newResA,
+                        reserveB = newResB,
+                        tvlUsd = (p.tvlUsd - (returnA * p.tokenA.priceUsd + returnB * p.tokenB.priceUsd)).coerceAtLeast(0.0)
                     )
                 } else p
             }

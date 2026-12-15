@@ -270,4 +270,74 @@ class ExampleUnitTest {
             kotlinx.coroutines.Dispatchers.resetMain()
         }
     }
+
+    @Test
+    fun `verify add and remove liquidity preserve exact user added balance`() {
+        val repo = DexRepository()
+        val initialPool = repo.pools.value.first { it.id == "HMX-USDT" }
+        val ratio = initialPool.reserveB / initialPool.reserveA
+        val depositA = 250.0
+        val depositB = depositA * ratio
+
+        val addRes = repo.addLiquidity("HMX-USDT", depositA, depositB)
+        assertTrue(addRes.isSuccess)
+
+        val updated = repo.pools.value.first { it.id == "HMX-USDT" }
+        val shareFrac = updated.userSharePercent / 100.0
+        assertEquals(depositA, updated.reserveA * shareFrac, 0.001)
+        assertEquals(depositB, updated.reserveB * shareFrac, 0.001)
+        assertTrue(updated.userLpBalance > 0.0)
+
+        // Withdraw 50% -> remaining added balance should be half
+        val remRes = repo.removeLiquidity("HMX-USDT", 50.0)
+        assertTrue(remRes.isSuccess)
+        val tx = remRes.getOrThrow()
+        assertEquals(depositA * 0.5, tx.amountIn ?: 0.0, 0.001)
+        assertEquals(depositB * 0.5, tx.amountOut ?: 0.0, 0.001)
+
+        val afterRem = repo.pools.value.first { it.id == "HMX-USDT" }
+        val afterFrac = afterRem.userSharePercent / 100.0
+        assertEquals(depositA * 0.5, afterRem.reserveA * afterFrac, 0.001)
+        assertEquals(depositB * 0.5, afterRem.reserveB * afterFrac, 0.001)
+    }
+
+    @Test
+    fun `verify reversed factory token0 token1 order aligns reserves accurately and rejects invalid listing address`() {
+        val repo = DexRepository()
+        val initialPool = repo.pools.value.first { it.id == "HMX-USDT" }
+        val hmx = initialPool.tokenA
+        val usdt = initialPool.tokenB
+
+        // Factory returns token0 = USDT (0xD12...) and token1 = WHMX (0xE5a...)
+        val whmxToken = hmx.copy(address = DexRepository.OFFICIAL_WHMX_ADDRESS, symbol = "WHMX", name = "Wrapped HMX")
+        val onChainPos = com.example.data.web3.OnChainPoolPosition(
+            poolAddress = DexRepository.TATASWAP_POOL_ADDRESS,
+            tokenA = usdt,
+            tokenB = whmxToken,
+            feeTierPercent = 0.3,
+            reserveA = 1450.0, // USDT reserve
+            reserveB = 1000.0, // WHMX reserve
+            userLpBalance = 120.4159,
+            userSharePercent = 25.0
+        )
+
+        val merged = repo.mergeOnChainPoolPosition(initialPool, onChainPos, usdt, whmxToken, "himex")
+        assertEquals(DexRepository.TATASWAP_POOL_ADDRESS, merged.id)
+        // initialPool.tokenA is HMX, tokenB is USDT -> reserveA must be 1000.0 (HMX) and reserveB 1450.0 (USDT)
+        assertEquals(1000.0, merged.reserveA, 0.0001)
+        assertEquals(1450.0, merged.reserveB, 0.0001)
+        assertEquals(25.0, merged.userSharePercent, 0.0001)
+
+        // Invalid listing address must be rejected even for owner wallet
+        repo.connectWallet(DexRepository.OFFICIAL_OWNER_WALLET)
+        val invalidRes = repo.listNewTokenPermissionless(
+            contractAddress = "not-a-valid-address",
+            name = "Bad",
+            symbol = "BAD",
+            decimals = 18,
+            totalSupply = "100",
+            initialPriceUsd = 1.0
+        )
+        assertTrue(invalidRes.isFailure)
+    }
 }

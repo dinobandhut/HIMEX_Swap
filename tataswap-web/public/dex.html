@@ -338,7 +338,7 @@
       <div class="card-dark rounded-2xl p-6 space-y-4">
         <h2 class="text-xl font-bold text-white">Permissionless Token Listing</h2>
         <p id="listFeeIntroText" class="text-xs text-gray-400">Inspect any BEP-20/ERC-20 contract on-chain and pay the automated 5 USDT listing fee directly to the DEX owner wallet.</p>
-        <input id="listAddrInput" placeholder="Enter 0x Token Contract Address" class="w-full bg-[#0d111a] border border-gray-700 rounded-xl p-3 text-xs font-mono text-white" />
+        <input id="listAddrInput" oninput="onListAddrInputChange()" placeholder="Enter 0x Token Contract Address" class="w-full bg-[#0d111a] border border-gray-700 rounded-xl p-3 text-xs font-mono text-white" />
         <button onclick="inspectListToken()" class="w-full py-2.5 rounded-xl bg-cyan-500 text-black font-bold text-xs">1. Detect Name, Symbol &amp; Decimals via RPC</button>
         <div id="listPreview" class="card-darker rounded-xl p-4 text-xs space-y-1 hidden">
           <div>Name: <strong id="lpName">-</strong> | Symbol: <strong id="lpSym" class="text-yellow-400">-</strong> | Decimals: <strong id="lpDec">18</strong></div>
@@ -645,7 +645,7 @@
       <div class="card-dark rounded-2xl p-6 space-y-4">
         <div class="flex items-center justify-between">
           <h2 class="text-xl font-bold">Add Liquidity</h2>
-          <select id="addLiqFeeTier" class="bg-[#0d111a] border border-gray-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-cyan-300">
+          <select id="addLiqFeeTier" onchange="refreshAddLiqSelectedPosition()" class="bg-[#0d111a] border border-gray-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-cyan-300">
             <option value="0.0075">0.0075% Fee</option>
             <option value="0.0375">0.0375% Fee</option>
             <option value="0.25">0.25% Fee</option>
@@ -705,6 +705,42 @@
         </div>
         <button onclick="submitAddLiquidity()" class="w-full py-3 rounded-xl gold-bg font-extrabold text-sm">Supply Liquidity</button>
         <div id="addLiqNotice" class="hidden text-xs text-center text-amber-300"></div>
+
+        <!-- User's Current Added Liquidity in Selected Pair -->
+        <div id="addLiqUserPosCard" class="p-3.5 rounded-xl bg-[#0b0f17] border border-cyan-500/30 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-cyan-300">Your Added Liquidity (This Pair)</span>
+            <button type="button" onclick="refreshAddLiqSelectedPosition(true)" class="px-2 py-0.5 rounded bg-[#141b29] hover:bg-[#1e293b] text-[10px] font-bold text-white">&#8635; Refresh</button>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-gray-400">Pool Contract</span>
+            <span id="addLiqCurPoolAddr" class="font-mono text-gray-200">--</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-gray-400">Pool Total Reserves</span>
+            <span id="addLiqCurPoolReserves" class="font-semibold text-gray-200">--</span>
+          </div>
+          <div class="flex items-center justify-between pt-1.5 border-t border-gray-800">
+            <span class="text-gray-400">Your Added Balance</span>
+            <span id="addLiqCurAddedTokens" class="font-extrabold text-emerald-400 text-right">--</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-gray-400">Your LP Tokens / Share</span>
+            <span id="addLiqCurLpBal" class="font-bold text-yellow-400">--</span>
+          </div>
+          <div id="addLiqCurWithdrawRow" class="hidden pt-1">
+            <button type="button" onclick="openRemoveLiqForSelection()" class="w-full py-2 rounded-lg bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 text-red-300 font-bold text-xs">Withdraw / Remove This Liquidity &rarr;</button>
+          </div>
+        </div>
+
+        <!-- All Active LP Positions -->
+        <div class="p-3.5 rounded-xl bg-[#0b0f17] border border-gray-800 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-white">All Your Added Liquidity Pools</span>
+            <span class="text-[10px] text-gray-400">On-Chain LP</span>
+          </div>
+          <div id="addLiqAllPositionsList" class="space-y-2 text-[11px] text-gray-400">Connect wallet to view your added liquidity.</div>
+        </div>
       </div>
     </section>
 
@@ -742,16 +778,24 @@
             <span class="text-gray-400">Pool Contract</span>
             <div class="flex items-center gap-2">
               <span id="remLiqPoolAddrLabel" class="font-mono text-cyan-300">Checking...</span>
-              <button type="button" onclick="refreshRemoveLiqPoolInfo()" class="px-2 py-0.5 rounded bg-[#141b29] hover:bg-[#1e293b] text-[10px] font-bold text-white">&#8635; Refresh</button>
+              <button type="button" onclick="refreshRemoveLiqPoolInfo(true)" class="px-2 py-0.5 rounded bg-[#141b29] hover:bg-[#1e293b] text-[10px] font-bold text-white">&#8635; Refresh</button>
             </div>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-gray-400">Your LP Balance</span>
-            <span id="remLiqLpBalLabel" class="font-extrabold text-yellow-400">--</span>
+            <span class="text-gray-400">Pool Total Reserves</span>
+            <span id="remLiqTotalReservesLabel" class="font-semibold text-gray-300">--</span>
           </div>
           <div class="flex items-center justify-between pt-1.5 border-t border-gray-800">
-            <span class="text-gray-400">Estimated Receive</span>
-            <span id="remLiqEstOutLabel" class="font-bold text-emerald-400">--</span>
+            <span class="text-gray-300 font-semibold">Your Added Balance (100%)</span>
+            <span id="remLiqAddedBalLabel" class="font-extrabold text-cyan-300 text-right">--</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-gray-400">Your LP Balance &amp; Share</span>
+            <span id="remLiqLpBalLabel" class="font-extrabold text-yellow-400 text-right">--</span>
+          </div>
+          <div class="flex items-center justify-between pt-1.5 border-t border-gray-800">
+            <span class="text-gray-400">Withdrawing Now</span>
+            <span id="remLiqEstOutLabel" class="font-bold text-emerald-400 text-right">--</span>
           </div>
         </div>
 
@@ -770,6 +814,15 @@
 
         <button id="remLiqSubmitBtn" onclick="submitRemoveLiquidity()" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-sm">Withdraw Liquidity</button>
         <div id="remLiqNotice" class="hidden text-xs text-center text-amber-300"></div>
+
+        <!-- Tap any active pool position to pre-fill Withdraw -->
+        <div class="p-3.5 rounded-xl bg-[#0b0f17] border border-gray-800 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-white">Your Added Liquidity Positions</span>
+            <span class="text-[10px] text-cyan-300">Tap to Select</span>
+          </div>
+          <div id="remLiqAllPositionsList" class="space-y-2 text-[11px] text-gray-400">Connect wallet to view your added liquidity.</div>
+        </div>
       </div>
     </section>
 
@@ -797,6 +850,13 @@
         <div>
           <div class="text-xs font-bold text-gray-400 uppercase mb-2">Token Holdings &amp; Live USD Prices</div>
           <div id="portTokensList" class="space-y-2 text-xs"></div>
+        </div>
+        <div class="pt-2 border-t border-gray-800">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-cyan-300 uppercase">Your Added Liquidity Positions (LP)</span>
+            <span id="portLiquidityTotalUsd" class="text-xs font-extrabold text-emerald-400">$0.00</span>
+          </div>
+          <div id="portLiquidityList" class="space-y-2 text-xs text-gray-400">Connect wallet to view your added liquidity positions.</div>
         </div>
       </div>
 

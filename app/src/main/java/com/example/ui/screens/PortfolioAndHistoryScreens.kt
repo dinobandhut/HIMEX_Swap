@@ -67,9 +67,13 @@ fun PortfolioScreen(
     val nativeValueUsd = nativeBalance * nativePriceUsd
     val otherTokensUsd = tokens.filter { !it.symbol.equals(network.symbol, ignoreCase = true) }
         .sumOf { it.userBalance * it.priceUsd }
-    val totalNetWorth = nativeValueUsd + otherTokensUsd
 
     val myPools = pools.filter { it.userLpBalance > 0.0 || it.userSharePercent > 0.0 }
+    val totalLpUsd = myPools.sumOf { pool ->
+        val shareFrac = (pool.userSharePercent / 100.0).coerceIn(0.0, 1.0)
+        (pool.reserveA * shareFrac * pool.tokenA.priceUsd) + (pool.reserveB * shareFrac * pool.tokenB.priceUsd)
+    }
+    val totalNetWorth = nativeValueUsd + otherTokensUsd + totalLpUsd
 
     LazyColumn(
         modifier = Modifier
@@ -290,7 +294,21 @@ fun PortfolioScreen(
 
         // Active LP Positions Section
         item {
-            Text("Active Liquidity Positions", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = TextPrimary)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Active Liquidity Positions", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = TextPrimary)
+                if (myPools.isNotEmpty()) {
+                    Text(
+                        text = "$${"%,.2f".format(totalLpUsd)}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = CryptoGreen
+                    )
+                }
+            }
         }
 
         if (myPools.isEmpty()) {
@@ -314,6 +332,11 @@ fun PortfolioScreen(
             }
         } else {
             items(myPools) { pool ->
+                val shareFrac = (pool.userSharePercent / 100.0).coerceIn(0.0, 1.0)
+                val addedA = pool.reserveA * shareFrac
+                val addedB = pool.reserveB * shareFrac
+                val addedUsd = (addedA * pool.tokenA.priceUsd) + (addedB * pool.tokenB.priceUsd)
+
                 Card(
                     colors = CardDefaults.cardColors(containerColor = DarkSurfaceElevated),
                     shape = RoundedCornerShape(14.dp),
@@ -340,6 +363,36 @@ fun PortfolioScreen(
                                     fontSize = 10.sp,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                 )
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = DarkSurface,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Added Liquidity", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                                Text(
+                                    text = "${"%.4f".format(addedA)} ${pool.tokenA.symbol} + ${"%.4f".format(addedB)} ${pool.tokenB.symbol}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = CryptoGreen
+                                )
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(
+                                        text = "LP: ${"%.4f".format(pool.userLpBalance)} HMX-LP",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = BnbGold,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "~$${"%,.2f".format(addedUsd)}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = TextPrimary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
                         }
 

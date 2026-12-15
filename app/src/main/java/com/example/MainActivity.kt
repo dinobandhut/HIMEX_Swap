@@ -416,14 +416,28 @@ fun HimexSwapApp() {
                         onBack = { viewModel.navigateBack() }
                     )
                     DexScreen.ADD_LIQUIDITY -> AddLiquidityScreen(
-                        pool = selectedPool,
+                        pool = selectedPool?.let { sel ->
+                            pools.firstOrNull {
+                                it.id.equals(sel.id, ignoreCase = true) ||
+                                    (it.tokenA.symbol == sel.tokenA.symbol &&
+                                        it.tokenB.symbol == sel.tokenB.symbol &&
+                                        kotlin.math.abs(it.feeTierPercent - sel.feeTierPercent) < 0.01)
+                            } ?: sel
+                        },
                         onAddLiquidity = { poolId, a, b ->
                             viewModel.addLiquidity(poolId, a, b)
                         },
                         onBack = { viewModel.navigateBack() }
                     )
                     DexScreen.REMOVE_LIQUIDITY -> RemoveLiquidityScreen(
-                        pool = selectedPool,
+                        pool = selectedPool?.let { sel ->
+                            pools.firstOrNull {
+                                it.id.equals(sel.id, ignoreCase = true) ||
+                                    (it.tokenA.symbol == sel.tokenA.symbol &&
+                                        it.tokenB.symbol == sel.tokenB.symbol &&
+                                        kotlin.math.abs(it.feeTierPercent - sel.feeTierPercent) < 0.01)
+                            } ?: sel
+                        },
                         onRemoveLiquidity = { poolId, percent ->
                             viewModel.removeLiquidity(poolId, percent)
                         },

@@ -409,7 +409,9 @@ fun CreateListingScreen(
                             text = if (listingState.isOwnerWallet) {
                                 "List Token Free (Owner — 0 Fee)"
                             } else {
-                                "Pay ${listingState.requiredFeeUsdt.toInt()} USDT & Register Token"
+                                val fee = listingState.requiredFeeUsdt
+                                val feeLabel = if (fee % 1.0 == 0.0) fee.toInt().toString() else "%.2f".format(fee)
+                                "Pay $feeLabel USDT & Register Token"
                             },
                             fontWeight = FontWeight.Bold
                         )

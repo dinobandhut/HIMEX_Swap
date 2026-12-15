@@ -101,10 +101,152 @@ class Web3RpcClient {
         }
     }
 
+    suspend fun fetchFactoryLiquidityPositions(
+        rpcUrl: String,
+        factoryAddress: String,
+        whmxAddress: String,
+        walletAddress: String,
+        knownTokens: List<com.example.data.model.Token>
+    ): Result<List<OnChainPoolPosition>> = withContext(Dispatchers.IO) {
+        try {
+            val cleanFactory = factoryAddress.trim()
+            val cleanWallet = walletAddress.trim().removePrefix("0x").lowercase()
+            if (!cleanFactory.startsWith("0x") || cleanFactory.length != 42 || cleanWallet.length != 40) {
+                return@withContext Result.success(emptyList())
+            }
+
+            // Factory.allPoolsLength() -> 0xefde4e64
+            val lenHex = ethCallRaw(rpcUrl, cleanFactory, "0xefde4e64")?.removePrefix("0x").orEmpty()
+            val totalPools = if (lenHex.isNotEmpty()) BigInteger(lenHex, 16).toInt().coerceIn(0, 100) else 0
+            if (totalPools <= 0) {
+                return@withContext Result.success(emptyList())
+            }
+
+            val knownByAddr = knownTokens.associateBy { it.address.lowercase() }
+            val hmxToken = knownTokens.firstOrNull { it.symbol.equals("HMX", ignoreCase = true) }
+            val lpCallData = "0x70a08231" + cleanWallet.padStart(64, '0')
+            val positions = mutableListOf<OnChainPoolPosition>()
+
+            for (i in 0 until totalPools) {
+                // Factory.allPools(uint256) -> 0x41d1de97
+                val poolCall = "0x41d1de97" + i.toString(16).padStart(64, '0')
+                val poolHex = ethCallRaw(rpcUrl, cleanFactory, poolCall)?.removePrefix("0x").orEmpty()
+                if (poolHex.length < 40) continue
+                val poolAddr = "0x" + poolHex.takeLast(40)
+                if (poolAddr.equals("0x0000000000000000000000000000000000000000", ignoreCase = true)) continue
+
+                val lpHex = ethCallRaw(rpcUrl, poolAddr, lpCallData)?.removePrefix("0x").orEmpty()
+                val userLpRaw = if (lpHex.isNotEmpty()) BigInteger(lpHex, 16) else BigInteger.ZERO
+                if (userLpRaw <= BigInteger.ZERO) continue
+
+                val tsHex = ethCallRaw(rpcUrl, poolAddr, "0x18160ddd")?.removePrefix("0x").orEmpty()
+                val totalSupplyRaw = if (tsHex.isNotEmpty()) BigInteger(tsHex, 16) else BigInteger.ZERO
+                if (totalSupplyRaw <= BigInteger.ZERO) continue
+
+                val resHex = ethCallRaw(rpcUrl, poolAddr, "0x0902f1ac")?.removePrefix("0x").orEmpty()
+                if (resHex.length < 128) continue
+                val res0Raw = BigInteger(resHex.substring(0, 64), 16)
+                val res1Raw = BigInteger(resHex.substring(64, 128), 16)
+
+                val t0Hex = ethCallRaw(rpcUrl, poolAddr, "0x0dfe1681")?.removePrefix("0x").orEmpty()
+                val t1Hex = ethCallRaw(rpcUrl, poolAddr, "0xd21220a7")?.removePrefix("0x").orEmpty()
+                if (t0Hex.length < 40 || t1Hex.length < 40) continue
+                val token0Addr = "0x" + t0Hex.takeLast(40)
+                val token1Addr = "0x" + t1Hex.takeLast(40)
+
+                val feeHex = ethCallRaw(rpcUrl, poolAddr, "0x72f5d98a")?.removePrefix("0x").orEmpty()
+                val feePpm = if (feeHex.isNotEmpty()) BigInteger(feeHex, 16).toInt().coerceAtLeast(1) else 3000
+
+                val tokenA = resolveTokenMetaForPool(rpcUrl, token0Addr, whmxAddress, knownByAddr, hmxToken)
+                val tokenB = resolveTokenMetaForPool(rpcUrl, token1Addr, whmxAddress, knownByAddr, hmxToken)
+
+                val reserveA = rawToHumanDouble(res0Raw, tokenA.decimals)
+                val reserveB = rawToHumanDouble(res1Raw, tokenB.decimals)
+                val userLpBalance = rawToHumanDouble(userLpRaw, 18)
+                val userSharePercent = (BigDecimal(userLpRaw)
+                    .multiply(BigDecimal(100))
+                    .divide(BigDecimal(totalSupplyRaw), 6, java.math.RoundingMode.HALF_UP)
+                    .toDouble())
+                    .coerceIn(0.0, 100.0)
+
+                positions.add(
+                    OnChainPoolPosition(
+                        poolAddress = poolAddr,
+                        tokenA = tokenA,
+                        tokenB = tokenB,
+                        feeTierPercent = feePpm / 10000.0,
+                        reserveA = reserveA,
+                        reserveB = reserveB,
+                        userLpBalance = userLpBalance,
+                        userSharePercent = userSharePercent
+                    )
+                )
+            }
+            Result.success(positions)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    private fun resolveTokenMetaForPool(
+        rpcUrl: String,
+        tokenAddress: String,
+        whmxAddress: String,
+        knownByAddr: Map<String, com.example.data.model.Token>,
+        hmxToken: com.example.data.model.Token?
+    ): com.example.data.model.Token {
+        val lower = tokenAddress.lowercase()
+        knownByAddr[lower]?.let { return it }
+        if (lower.equals(whmxAddress, ignoreCase = true) && hmxToken != null) {
+            return hmxToken.copy(address = tokenAddress, name = "Wrapped HMX", symbol = "WHMX")
+        }
+        val sym = callStringMethod(rpcUrl, tokenAddress, "0x95d89b41")?.ifBlank { null }
+            ?: "TKN_${tokenAddress.substring(2, 6).uppercase()}"
+        val name = callStringMethod(rpcUrl, tokenAddress, "0x06fdde03")?.ifBlank { null } ?: sym
+        val dec = callUint8Method(rpcUrl, tokenAddress, "0x313ce567") ?: 18
+        return com.example.data.model.Token(
+            address = tokenAddress,
+            name = name,
+            symbol = sym,
+            decimals = dec,
+            priceUsd = 0.0,
+            change24h = 0.0,
+            volume24h = 0.0,
+            liquidityUsd = 0.0,
+            isVerified = false,
+            isCustom = true
+        )
+    }
+
+    private fun ethCallRaw(rpcUrl: String, contractAddress: String, data: String): String? {
+        return try {
+            val payload = JSONObject().apply {
+                put("jsonrpc", "2.0")
+                put("method", "eth_call")
+                put("params", JSONArray().put(JSONObject().apply {
+                    put("to", contractAddress)
+                    put("data", data)
+                }).put("latest"))
+                put("id", 30)
+            }
+            val responseStr = executeRpc(rpcUrl, payload.toString())
+            val resObj = JSONObject(responseStr)
+            if (resObj.has("result") && !resObj.isNull("result")) resObj.getString("result") else null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun rawToHumanDouble(raw: BigInteger, decimals: Int): Double {
+        if (raw <= BigInteger.ZERO) return 0.0
+        val divisor = BigDecimal.TEN.pow(decimals.coerceIn(0, 18))
+        return BigDecimal(raw).divide(divisor, 8, java.math.RoundingMode.HALF_UP).toDouble()
+    }
+
     suspend fun inspectTokenContract(rpcUrl: String, contractAddress: String, isEvm: Boolean = true): Result<TokenContractInfo> = withContext(Dispatchers.IO) {
         try {
             val cleanAddr = contractAddress.trim()
-            if (!cleanAddr.startsWith("0x") || cleanAddr.length != 42) {
+            if (!Regex("^0x[0-9a-fA-F]{40}$").matches(cleanAddr)) {
                 return@withContext Result.failure(Exception("Invalid address format. Must be 42-character 0x hex address."))
             }
 
@@ -116,20 +258,27 @@ class Web3RpcClient {
                 put("id", 10)
             }
             val codeResp = JSONObject(executeRpc(rpcUrl, codePayload.toString()))
+            if (codeResp.has("error")) {
+                val errMsg = codeResp.optJSONObject("error")?.optString("message") ?: "RPC error checking bytecode"
+                return@withContext Result.failure(Exception(errMsg))
+            }
             val bytecode = codeResp.optString("result", "0x")
-            val isContract = bytecode.length > 2 && bytecode != "0x"
+            val isContract = bytecode.length > 2 && !bytecode.equals("0x", ignoreCase = true)
+            if (!isContract) {
+                return@withContext Result.failure(Exception("No smart contract bytecode found at this address on the selected network."))
+            }
 
             // 2. Fetch name() -> selector 0x06fdde03
-            val name = callStringMethod(rpcUrl, cleanAddr, "0x06fdde03") ?: "Custom Token"
+            val name = callStringMethod(rpcUrl, cleanAddr, "0x06fdde03")?.trim()?.takeIf { it.isNotEmpty() } ?: "Custom Token"
 
             // 3. Fetch symbol() -> selector 0x95d89b41
-            val symbol = callStringMethod(rpcUrl, cleanAddr, "0x95d89b41") ?: "CUST"
+            val symbol = callStringMethod(rpcUrl, cleanAddr, "0x95d89b41")?.trim()?.takeIf { it.isNotEmpty() } ?: "TKN"
 
             // 4. Fetch decimals() -> selector 0x313ce567
-            val decimals = callUint8Method(rpcUrl, cleanAddr, "0x313ce567") ?: 18
+            val decimals = (callUint8Method(rpcUrl, cleanAddr, "0x313ce567") ?: 18).coerceIn(0, 36)
 
             // 5. Fetch totalSupply() -> selector 0x18160ddd
-            val totalSupply = callUint256Method(rpcUrl, cleanAddr, "0x18160ddd") ?: "1,000,000,000"
+            val totalSupply = callUint256Method(rpcUrl, cleanAddr, "0x18160ddd") ?: "0"
 
             Result.success(
                 TokenContractInfo(
@@ -138,7 +287,7 @@ class Web3RpcClient {
                     symbol = symbol,
                     decimals = decimals,
                     totalSupply = totalSupply,
-                    isVerifiedContract = isContract
+                    isVerifiedContract = true
                 )
             )
         } catch (e: Exception) {
@@ -717,4 +866,15 @@ data class TokenContractInfo(
 data class LiveTokenPrice(
     val usd: Double,
     val change24h: Double
+)
+
+data class OnChainPoolPosition(
+    val poolAddress: String,
+    val tokenA: com.example.data.model.Token,
+    val tokenB: com.example.data.model.Token,
+    val feeTierPercent: Double,
+    val reserveA: Double,
+    val reserveB: Double,
+    val userLpBalance: Double,
+    val userSharePercent: Double
 )

@@ -38,6 +38,11 @@ fun AddLiquidityScreen(
     val ratio = pool.reserveB / pool.reserveA.coerceAtLeast(0.0001)
     val amountB = (amountAStr.toDoubleOrNull() ?: 0.0) * ratio
 
+    val userShareFraction = (pool.userSharePercent / 100.0).coerceIn(0.0, 1.0)
+    val addedA = pool.reserveA * userShareFraction
+    val addedB = pool.reserveB * userShareFraction
+    val addedUsd = (addedA * pool.tokenA.priceUsd) + (addedB * pool.tokenB.priceUsd)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -64,6 +69,16 @@ fun AddLiquidityScreen(
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary
                 )
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Pool Reserves:", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "${"%.2f".format(pool.reserveA)} ${pool.tokenA.symbol} + ${"%.2f".format(pool.reserveB)} ${pool.tokenB.symbol}",
+                        color = TextPrimary,
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Pool TVL:", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
@@ -109,6 +124,41 @@ fun AddLiquidityScreen(
             }
         }
 
+        // User's Added Liquidity Position Summary
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = DarkSurfaceElevated),
+            border = androidx.compose.foundation.BorderStroke(1.dp, NeonCyan.copy(alpha = 0.45f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("add_liquidity_user_position_card")
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Your Added Liquidity in This Pool",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = NeonCyan
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Added ${pool.tokenA.symbol}:", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                    Text("${"%.4f".format(addedA)} ${pool.tokenA.symbol}", color = CryptoGreen, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Added ${pool.tokenB.symbol}:", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                    Text("${"%.4f".format(addedB)} ${pool.tokenB.symbol}", color = CryptoGreen, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Your LP Tokens / Share:", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                    Text("${"%.4f".format(pool.userLpBalance)} HMX-LP (${"%.2f".format(pool.userSharePercent)}%)", color = BnbGold, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Estimated Added Value:", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                    Text("$${"%,.2f".format(addedUsd)}", color = TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+
         Button(
             onClick = {
                 val a = amountAStr.toDoubleOrNull() ?: 0.0
@@ -141,9 +191,14 @@ fun RemoveLiquidityScreen(
 
     var selectedPercent by remember { mutableStateOf(50.0) }
     val fraction = selectedPercent / 100.0
-    val userShareFraction = pool.userSharePercent / 100.0
-    val receiveA = pool.reserveA * userShareFraction * fraction
-    val receiveB = pool.reserveB * userShareFraction * fraction
+    val userShareFraction = (pool.userSharePercent / 100.0).coerceIn(0.0, 1.0)
+    val totalAddedA = pool.reserveA * userShareFraction
+    val totalAddedB = pool.reserveB * userShareFraction
+    val totalAddedUsd = (totalAddedA * pool.tokenA.priceUsd) + (totalAddedB * pool.tokenB.priceUsd)
+
+    val receiveA = totalAddedA * fraction
+    val receiveB = totalAddedB * fraction
+    val receiveUsd = (receiveA * pool.tokenA.priceUsd) + (receiveB * pool.tokenB.priceUsd)
 
     Column(
         modifier = Modifier
@@ -166,13 +221,54 @@ fun RemoveLiquidityScreen(
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(
-                    text = "Pool: ${pool.tokenA.symbol} / ${pool.tokenB.symbol}",
+                    text = "Pool: ${pool.tokenA.symbol} / ${pool.tokenB.symbol} (${pool.feeTierPercent}%)",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary
                 )
 
-                Text("Your Pool Share: ${"%.2f".format(pool.userSharePercent)}%", color = BnbGold, fontWeight = FontWeight.Bold)
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = DarkSurface,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, NeonCyan.copy(alpha = 0.4f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("remove_liquidity_added_balance_card")
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "Your Added Balance (100%)",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = NeonCyan,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Added ${pool.tokenA.symbol}:", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                            Text("${"%.4f".format(totalAddedA)} ${pool.tokenA.symbol}", color = CryptoGreen, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Added ${pool.tokenB.symbol}:", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                            Text("${"%.4f".format(totalAddedB)} ${pool.tokenB.symbol}", color = CryptoGreen, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("LP Tokens & Share:", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                            Text("${"%.4f".format(pool.userLpBalance)} HMX-LP (${"%.2f".format(pool.userSharePercent)}%)", color = BnbGold, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Total Added Value:", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                            Text("$${"%,.2f".format(totalAddedUsd)}", color = TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                        }
+                        HorizontalDivider(color = DarkSurfaceBorder)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Pool Total Reserves:", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+                            Text(
+                                "${"%.2f".format(pool.reserveA)} ${pool.tokenA.symbol} + ${"%.2f".format(pool.reserveB)} ${pool.tokenB.symbol}",
+                                color = TextSecondary,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    }
+                }
 
                 Text("Amount to Remove: ${selectedPercent.toInt()}%", style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
 
@@ -204,7 +300,7 @@ fun RemoveLiquidityScreen(
 
                 HorizontalDivider(color = DarkSurfaceBorder)
 
-                Text("You will receive:", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                Text("Withdrawing Now (${selectedPercent.toInt()}%):", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(pool.tokenA.symbol, fontWeight = FontWeight.Bold, color = TextPrimary)
@@ -214,6 +310,11 @@ fun RemoveLiquidityScreen(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(pool.tokenB.symbol, fontWeight = FontWeight.Bold, color = TextPrimary)
                     Text("${"%.4f".format(receiveB)}", fontWeight = FontWeight.Bold, color = NeonCyan)
+                }
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Estimated Withdrawal Value:", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                    Text("$${"%,.2f".format(receiveUsd)}", fontWeight = FontWeight.Bold, color = CryptoGreen, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
