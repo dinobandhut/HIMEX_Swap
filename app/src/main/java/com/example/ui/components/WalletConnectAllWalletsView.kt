@@ -305,7 +305,7 @@ fun WalletConnectAllWalletsView(
                     if (searchQuery.isNotEmpty()) {
                         IconButton(
                             onClick = { searchQuery = "" },
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.minimumInteractiveComponentSize()
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
@@ -492,7 +492,7 @@ fun WalletConnectAllWalletsView(
                                         copiedUri = false
                                         sessionNonce++
                                     },
-                                    modifier = Modifier.size(28.dp)
+                                    modifier = Modifier.minimumInteractiveComponentSize()
                                 ) {
                                     Icon(Icons.Default.Refresh, contentDescription = "Refresh QR", tint = NeonCyan, modifier = Modifier.size(16.dp))
                                 }
@@ -668,8 +668,8 @@ fun WalletConnectAllWalletsView(
                             clipboardManager.setText(AnnotatedString(wcUri!!))
                             copiedUri = true
                         },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                        modifier = Modifier.height(32.dp)
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
                         Text(
                             text = if (copiedUri) "Copied wc:" else "Copy wc: URL",

@@ -26,6 +26,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.BlockchainNetwork
+import com.example.data.model.LiquidityPool
 import com.example.data.model.OhlcChartUiState
 import com.example.data.model.Token
 import com.example.ui.components.SlippageSettingsDialog
@@ -41,6 +42,8 @@ fun SwapScreen(
     allTokens: List<Token>,
     currentNetwork: BlockchainNetwork,
     connectedWallet: String?,
+    pools: List<LiquidityPool> = emptyList(),
+    isSyncingWallet: Boolean = false,
     onAmountInChange: (String) -> Unit,
     onTokenInSelect: (Token) -> Unit,
     onTokenOutSelect: (Token) -> Unit,
@@ -49,7 +52,10 @@ fun SwapScreen(
     onSelectChartInterval: (String) -> Unit,
     onRefreshOhlc: () -> Unit,
     onExecuteSwap: () -> Unit,
-    onConnectWallet: () -> Unit
+    onConnectWallet: () -> Unit,
+    onOpenAddLiquidity: (LiquidityPool) -> Unit = {},
+    onOpenRemoveLiquidity: (LiquidityPool) -> Unit = {},
+    onLaunchOnChainSwap: (walletType: String, tokenIn: Token, tokenOut: Token, amountIn: Double?) -> Unit = { _, _, _, _ -> }
 ) {
     if (swapState == null) return
 
@@ -151,8 +157,8 @@ fun SwapScreen(
                                 )
                                 TextButton(
                                     onClick = { onAmountInChange(swapState.tokenIn.userBalance.toString()) },
-                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-                                    modifier = Modifier.height(24.dp)
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                    modifier = Modifier.minimumInteractiveComponentSize()
                                 ) {
                                     Text("MAX", color = BnbGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                 }
@@ -231,7 +237,8 @@ fun SwapScreen(
                     IconButton(
                         onClick = onSwitchTokens,
                         modifier = Modifier
-                            .size(38.dp)
+                            .minimumInteractiveComponentSize()
+                            .size(48.dp)
                             .clip(CircleShape)
                             .background(DarkSurfaceElevated)
                             .border(1.dp, BnbGold, CircleShape)
@@ -405,6 +412,197 @@ fun SwapScreen(
                         Text("Insufficient ${swapState.tokenIn.symbol} Balance", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     } else {
                         Text("Swap ${swapState.tokenIn.symbol}", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    }
+                }
+            }
+        }
+
+        // SIGN REAL SWAP ON-CHAIN VIA WALLET APP OR IN-APP WEB DEX
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = DarkSurfaceElevated,
+            border = androidx.compose.foundation.BorderStroke(1.dp, BnbGold.copy(alpha = 0.35f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("swap_onchain_launchers_card")
+        ) {
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Sign Real On-Chain Swap (${swapState.tokenIn.symbol} ➔ ${swapState.tokenOut.symbol})",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = BnbGold
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val amtOrNull = swapState.amountIn.toDoubleOrNull()
+                    OutlinedButton(
+                        onClick = { onLaunchOnChainSwap("metamask", swapState.tokenIn, swapState.tokenOut, amtOrNull) },
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                        modifier = Modifier.weight(1f).testTag("swap_launch_metamask_button")
+                    ) {
+                        Text("MetaMask", fontSize = 11.sp, color = BnbGold, fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(
+                        onClick = { onLaunchOnChainSwap("trust", swapState.tokenIn, swapState.tokenOut, amtOrNull) },
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                        modifier = Modifier.weight(1f).testTag("swap_launch_trust_button")
+                    ) {
+                        Text("Trust", fontSize = 11.sp, color = NeonCyan, fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(
+                        onClick = { onLaunchOnChainSwap("", swapState.tokenIn, swapState.tokenOut, amtOrNull) },
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                        modifier = Modifier.weight(1f).testTag("swap_launch_webdex_button")
+                    ) {
+                        Text("Web DEX", fontSize = 11.sp, color = CryptoGreen, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
+        // YOUR ADDED LIQUIDITY (Visible directly inside Swap tab)
+        val myPools = remember(pools) {
+            pools.filter { it.userLpBalance > 0.0 || it.userSharePercent > 0.0 }
+        }
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = DarkSurface),
+            border = androidx.compose.foundation.BorderStroke(1.dp, NeonCyan.copy(alpha = 0.4f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("swap_added_liquidity_section")
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Your Added Liquidity",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = NeonCyan
+                    )
+                    if (myPools.isNotEmpty()) {
+                        Text(
+                            text = "${myPools.size} Pool${if (myPools.size == 1) "" else "s"}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = CryptoGreen,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                if (connectedWallet == null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Connect wallet to view your added LP balances.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextSecondary,
+                            modifier = Modifier.weight(1f).padding(end = 8.dp)
+                        )
+                        OutlinedButton(
+                            onClick = onConnectWallet,
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Text("Connect", fontSize = 11.sp, color = BnbGold, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                } else if (isSyncingWallet && myPools.isEmpty()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = BnbGold)
+                        Text("Syncing on-chain liquidity...", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                    }
+                } else if (myPools.isEmpty()) {
+                    Text(
+                        text = "No LP positions detected on this network for your connected wallet.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextSecondary
+                    )
+                } else {
+                    myPools.forEach { pool ->
+                        val shareFrac = (pool.userSharePercent / 100.0).coerceIn(0.0, 1.0)
+                        val addedA = pool.reserveA * shareFrac
+                        val addedB = pool.reserveB * shareFrac
+                        val addedUsd = (addedA * pool.tokenA.priceUsd) + (addedB * pool.tokenB.priceUsd)
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = DarkSurfaceElevated,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, DarkSurfaceBorder),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "${pool.tokenA.symbol} / ${pool.tokenB.symbol}",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = TextPrimary
+                                    )
+                                    Text(
+                                        text = "${"%.2f".format(pool.userSharePercent)}% • ~$${"%,.2f".format(addedUsd)}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = CryptoGreen,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                Text(
+                                    text = "${"%.4f".format(addedA)} ${pool.tokenA.symbol} + ${"%.4f".format(addedB)} ${pool.tokenB.symbol}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = BnbGold
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    OutlinedButton(
+                                        onClick = { onOpenAddLiquidity(pool) },
+                                        shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text("+ Add", fontSize = 11.sp, color = NeonCyan, fontWeight = FontWeight.Bold)
+                                    }
+                                    Button(
+                                        onClick = { onOpenRemoveLiquidity(pool) },
+                                        colors = ButtonDefaults.buttonColors(containerColor = CryptoRed),
+                                        shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text("Withdraw", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

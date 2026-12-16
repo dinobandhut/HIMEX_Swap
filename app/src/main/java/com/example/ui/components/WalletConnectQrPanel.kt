@@ -447,11 +447,17 @@ private fun buildWalletConnectBridgeHtml(projectId: String): String = """
   }
 
   (async () => {
+    let settled = false;
+    const watchdog = setTimeout(() => {
+      if (!settled && window.AndroidWcBridge) {
+        window.AndroidWcBridge.onPairingError("WalletConnect relay timed out. Open MetaMask/Trust Browser or paste 0x address.");
+      }
+    }, 14000);
     try {
       const { EthereumProvider } = await loadProviderModule();
       const provider = await EthereumProvider.init({
         projectId: "$projectId",
-        chains: [56],
+        chains: [1],
         optionalChains: [810161, 1, 56, 137, 1116, 42161, 8453],
         optionalMethods: [
           "eth_sendTransaction",
@@ -489,12 +495,16 @@ private fun buildWalletConnectBridgeHtml(projectId: String): String = """
       const emitAddress = (addr) => {
         if (!emittedConnected && typeof addr === "string" && addr.startsWith("0x") && window.AndroidWcBridge) {
           emittedConnected = true;
+          settled = true;
+          clearTimeout(watchdog);
           window.AndroidWcBridge.onWalletConnected(addr);
         }
       };
 
       provider.on("display_uri", (uri) => {
         if (uri && window.AndroidWcBridge) {
+          settled = true;
+          clearTimeout(watchdog);
           window.AndroidWcBridge.onDisplayUri(uri);
         }
       });
@@ -510,6 +520,8 @@ private fun buildWalletConnectBridgeHtml(projectId: String): String = """
         emitAddress(accounts[0]);
       }
     } catch (err) {
+      settled = true;
+      clearTimeout(watchdog);
       if (window.AndroidWcBridge) {
         window.AndroidWcBridge.onPairingError(err?.message || "WalletConnect pairing failed.");
       }

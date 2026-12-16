@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -48,7 +49,8 @@ fun BridgeScreen(
     onGetNativeSendUrl: (String) -> String?,
     onSubmitSourceTxHash: () -> Unit,
     onRefreshTransfers: () -> Unit,
-    onRefreshSingleTransfer: (String) -> Unit
+    onRefreshSingleTransfer: (String) -> Unit,
+    onLaunchInAppBridge: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var showSourceNetMenu by remember { mutableStateOf(false) }
@@ -62,6 +64,9 @@ fun BridgeScreen(
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(intent)
+        }.onFailure {
+            Toast.makeText(context, "Wallet app not found on device. Opening Web DEX Bridge...", Toast.LENGTH_SHORT).show()
+            onLaunchInAppBridge()
         }
     }
 
@@ -418,23 +423,37 @@ fun BridgeScreen(
                                 onClick = { openUriSafely(onGetWebBridgeUrl("metamask")) },
                                 colors = ButtonDefaults.buttonColors(containerColor = BnbGold, contentColor = Color.Black),
                                 shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp),
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(48.dp)
                                     .testTag("bridge_open_metamask_button")
                             ) {
-                                Text("Bridge in MetaMask", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text("MetaMask", fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
                             }
                             OutlinedButton(
                                 onClick = { openUriSafely(onGetWebBridgeUrl("trust")) },
                                 shape = RoundedCornerShape(12.dp),
                                 border = BorderStroke(1.dp, NeonCyan),
+                                contentPadding = PaddingValues(horizontal = 8.dp),
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(48.dp)
                                     .testTag("bridge_open_trust_button")
                             ) {
-                                Text("Trust Wallet", color = NeonCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text("Trust", color = NeonCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+                            }
+                            OutlinedButton(
+                                onClick = onLaunchInAppBridge,
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, CryptoGreen),
+                                contentPadding = PaddingValues(horizontal = 8.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("bridge_open_webdex_button")
+                            ) {
+                                Text("Web DEX", color = CryptoGreen, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
                             }
                         }
 

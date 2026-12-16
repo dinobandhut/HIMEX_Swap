@@ -30,6 +30,7 @@ fun AddLiquidityScreen(
     allPools: List<LiquidityPool> = emptyList(),
     onSelectPool: (LiquidityPool) -> Unit = {},
     onAddLiquidity: (poolId: String, amountA: Double, amountB: Double) -> Unit,
+    onLaunchOnChainAdd: (pool: LiquidityPool, amountA: Double?, walletType: String) -> Unit = { _, _, _ -> },
     onBack: () -> Unit
 ) {
     if (pool == null) {
@@ -185,6 +186,51 @@ fun AddLiquidityScreen(
         ) {
             Text("Supply Liquidity", fontWeight = FontWeight.Bold)
         }
+
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = DarkSurfaceElevated,
+            border = androidx.compose.foundation.BorderStroke(1.dp, NeonCyan.copy(alpha = 0.35f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("add_liquidity_onchain_launchers")
+        ) {
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Sign Add Liquidity On-Chain (${pool.tokenA.symbol}/${pool.tokenB.symbol})",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = NeonCyan
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val amtA = amountAStr.toDoubleOrNull()
+                    OutlinedButton(
+                        onClick = { onLaunchOnChainAdd(pool, amtA, "metamask") },
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                        modifier = Modifier.weight(1f).minimumInteractiveComponentSize().testTag("add_liq_launch_metamask")
+                    ) {
+                        Text("MetaMask", fontSize = 11.sp, color = BnbGold, fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(
+                        onClick = { onLaunchOnChainAdd(pool, amtA, "trust") },
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                        modifier = Modifier.weight(1f).minimumInteractiveComponentSize().testTag("add_liq_launch_trust")
+                    ) {
+                        Text("Trust", fontSize = 11.sp, color = NeonCyan, fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(
+                        onClick = { onLaunchOnChainAdd(pool, amtA, "") },
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                        modifier = Modifier.weight(1f).minimumInteractiveComponentSize().testTag("add_liq_launch_webdex")
+                    ) {
+                        Text("Web DEX", fontSize = 11.sp, color = CryptoGreen, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -194,6 +240,7 @@ fun RemoveLiquidityScreen(
     allPools: List<LiquidityPool> = emptyList(),
     onSelectPool: (LiquidityPool) -> Unit = {},
     onRemoveLiquidity: (poolId: String, percentage: Double) -> Unit,
+    onLaunchOnChainRemove: (pool: LiquidityPool, percentage: Double, walletType: String) -> Unit = { _, _, _ -> },
     onBack: () -> Unit
 ) {
     if (pool == null) {
@@ -365,6 +412,50 @@ fun RemoveLiquidityScreen(
                 text = if (pool.userSharePercent > 0.0) "Confirm Removal" else "No LP Share to Remove",
                 fontWeight = FontWeight.Bold
             )
+        }
+
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = DarkSurfaceElevated,
+            border = androidx.compose.foundation.BorderStroke(1.dp, CryptoRed.copy(alpha = 0.4f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("remove_liquidity_onchain_launchers")
+        ) {
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Sign Withdraw On-Chain (${pool.tokenA.symbol}/${pool.tokenB.symbol})",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = WarningAmber
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { onLaunchOnChainRemove(pool, selectedPercent, "metamask") },
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                        modifier = Modifier.weight(1f).minimumInteractiveComponentSize().testTag("remove_liq_launch_metamask")
+                    ) {
+                        Text("MetaMask", fontSize = 11.sp, color = BnbGold, fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(
+                        onClick = { onLaunchOnChainRemove(pool, selectedPercent, "trust") },
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                        modifier = Modifier.weight(1f).minimumInteractiveComponentSize().testTag("remove_liq_launch_trust")
+                    ) {
+                        Text("Trust", fontSize = 11.sp, color = NeonCyan, fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(
+                        onClick = { onLaunchOnChainRemove(pool, selectedPercent, "") },
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                        modifier = Modifier.weight(1f).minimumInteractiveComponentSize().testTag("remove_liq_launch_webdex")
+                    ) {
+                        Text("Web DEX", fontSize = 11.sp, color = CryptoGreen, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
         }
     }
 }

@@ -1,6 +1,8 @@
 package com.example
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -111,11 +113,29 @@ fun HimexSwapApp() {
     val showWalletModal by viewModel.showWalletModal.collectAsStateWithLifecycle()
     val showNetworkModal by viewModel.showNetworkModal.collectAsStateWithLifecycle()
     val isOwnerConnected by viewModel.isOwnerConnected.collectAsStateWithLifecycle()
+    val isSyncingWallet by viewModel.isSyncingWallet.collectAsStateWithLifecycle()
+    val walletSyncError by viewModel.walletSyncError.collectAsStateWithLifecycle()
+    val webDexUrl by viewModel.webDexUrl.collectAsStateWithLifecycle()
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    fun launchUri(url: String, fallbackWebUrl: String? = null) {
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            context.startActivity(intent)
+        } catch (_: Exception) {
+            if (!fallbackWebUrl.isNullOrBlank()) {
+                viewModel.openWebDexWithUrl(fallbackWebUrl)
+            } else {
+                scope.launch {
+                    snackbarHostState.showSnackbar("Wallet app not found on device. Opening Web DEX...")
+                }
+            }
+        }
+    }
 
     // Manual disconnect only; auto-disconnect triggers only after 7 days of app inactivity
     DisposableEffect(lifecycleOwner) {
@@ -283,12 +303,22 @@ fun HimexSwapApp() {
                     )
 
                     bottomItems.forEach { (screen, label, icon) ->
-                        val isSelected = currentScreen == screen
+                        val isSelected = currentScreen == screen ||
+                            (screen == DexScreen.EXPLORE_TOKENS && currentScreen == DexScreen.TOKEN_DETAILS) ||
+                            (screen == DexScreen.PORTFOLIO && (currentScreen == DexScreen.ADD_LIQUIDITY || currentScreen == DexScreen.REMOVE_LIQUIDITY))
                         NavigationBarItem(
                             selected = isSelected,
                             onClick = { viewModel.navigateTo(screen) },
                             icon = { Icon(icon, contentDescription = label) },
-                            label = { Text(label, fontSize = 10.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
+                            label = {
+                                Text(
+                                    text = label,
+                                    fontSize = 10.sp,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                )
+                            },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = Color.Black,
                                 selectedTextColor = BnbGold,
@@ -328,6 +358,9 @@ fun HimexSwapApp() {
                         pools = pools,
                         recentTransactions = transactions,
                         connectedWallet = connectedWallet,
+                        isSyncingWallet = isSyncingWallet,
+                        walletSyncError = walletSyncError,
+                        onRefresh = { viewModel.refreshPortfolio() },
                         onConnectWallet = { viewModel.openWalletModal() },
                         onNavigate = { viewModel.navigateTo(it) },
                         onSelectToken = { viewModel.selectTokenForDetails(it) },
@@ -340,6 +373,8 @@ fun HimexSwapApp() {
                         allTokens = tokens,
                         currentNetwork = currentNetwork,
                         connectedWallet = connectedWallet,
+                        pools = pools,
+                        isSyncingWallet = isSyncingWallet,
                         onAmountInChange = { viewModel.updateSwapAmountIn(it) },
                         onTokenInSelect = { viewModel.setSwapTokenIn(it) },
                         onTokenOutSelect = { viewModel.setSwapTokenOut(it) },
@@ -348,7 +383,17 @@ fun HimexSwapApp() {
                         onSelectChartInterval = { viewModel.selectChartInterval(it) },
                         onRefreshOhlc = { viewModel.loadSwapOhlc() },
                         onExecuteSwap = { viewModel.executeSwap() },
-                        onConnectWallet = { viewModel.openWalletModal() }
+                        onConnectWallet = { viewModel.openWalletModal() },
+                        onOpenAddLiquidity = { viewModel.selectPoolForAdd(it) },
+                        onOpenRemoveLiquidity = { viewModel.selectPoolForRemove(it) },
+                        onLaunchOnChainSwap = { walletType, _, _, _ ->
+                            val webActionUrl = viewModel.getSwapWalletUrl("")
+                            if (walletType.isBlank()) {
+                                viewModel.openWebDexWithUrl(webActionUrl)
+                            } else {
+                                launchUri(viewModel.getSwapWalletUrl(walletType), webActionUrl)
+                            }
+                        }
                     )
                     DexScreen.BRIDGE -> BridgeScreen(
                         bridgeState = bridgeState,
@@ -366,7 +411,10 @@ fun HimexSwapApp() {
                         onGetNativeSendUrl = { viewModel.getBridgeNativeSendUrl(it) },
                         onSubmitSourceTxHash = { viewModel.submitBridgeSourceTx() },
                         onRefreshTransfers = { viewModel.refreshBridgeTransfers() },
-                        onRefreshSingleTransfer = { viewModel.refreshBridgeTransferById(it) }
+                        onRefreshSingleTransfer = { viewModel.refreshBridgeTransferById(it) },
+                        onLaunchInAppBridge = {
+                            viewModel.openWebDexWithUrl("https://himexswap.onrender.com/dex.html#bridge")
+                        }
                     )
                     DexScreen.EXPLORE_TOKENS -> ExploreTokensScreen(
                         tokens = tokens,
@@ -394,7 +442,15 @@ fun HimexSwapApp() {
                         onInitialPriceChange = { viewModel.updateListingInitialPrice(it) },
                         onSubmitListing = { viewModel.submitTokenListing() },
                         onConnectWallet = { viewModel.openWalletModal() },
-                        onViewExplorer = { viewModel.navigateTo(DexScreen.EXPLORE_TOKENS) }
+                        onViewExplorer = { viewModel.navigateTo(DexScreen.EXPLORE_TOKENS) },
+                        onLaunchOnChainListing = { addr, walletType ->
+                            val webActionUrl = viewModel.getListingWalletUrl(addr, "")
+                            if (walletType.isBlank()) {
+                                viewModel.openWebDexWithUrl(webActionUrl)
+                            } else {
+                                launchUri(viewModel.getListingWalletUrl(addr, walletType), webActionUrl)
+                            }
+                        }
                     )
                     DexScreen.CREATE_POOL -> CreatePoolScreen(
                         allTokens = tokens,
@@ -416,6 +472,14 @@ fun HimexSwapApp() {
                                 maxPrice = maxPrice
                             )
                         },
+                        onLaunchOnChainCreatePool = { tokA, tokB, feeTier, walletType ->
+                            val webActionUrl = viewModel.getCreatePoolWalletUrl(tokA, tokB, feeTier, "")
+                            if (walletType.isBlank()) {
+                                viewModel.openWebDexWithUrl(webActionUrl)
+                            } else {
+                                launchUri(viewModel.getCreatePoolWalletUrl(tokA, tokB, feeTier, walletType), webActionUrl)
+                            }
+                        },
                         onBack = { viewModel.navigateBack() }
                     )
                     DexScreen.ADD_LIQUIDITY -> AddLiquidityScreen(
@@ -432,6 +496,14 @@ fun HimexSwapApp() {
                         onAddLiquidity = { poolId, a, b ->
                             viewModel.addLiquidity(poolId, a, b)
                         },
+                        onLaunchOnChainAdd = { pool, amtA, walletType ->
+                            val webActionUrl = viewModel.getAddLiquidityWalletUrl(pool, amtA, "")
+                            if (walletType.isBlank()) {
+                                viewModel.openWebDexWithUrl(webActionUrl)
+                            } else {
+                                launchUri(viewModel.getAddLiquidityWalletUrl(pool, amtA, walletType), webActionUrl)
+                            }
+                        },
                         onBack = { viewModel.navigateBack() }
                     )
                     DexScreen.REMOVE_LIQUIDITY -> RemoveLiquidityScreen(
@@ -447,6 +519,14 @@ fun HimexSwapApp() {
                         onSelectPool = { viewModel.selectPoolForRemove(it) },
                         onRemoveLiquidity = { poolId, percent ->
                             viewModel.removeLiquidity(poolId, percent)
+                        },
+                        onLaunchOnChainRemove = { pool, percent, walletType ->
+                            val webActionUrl = viewModel.getRemoveLiquidityWalletUrl(pool, percent, "")
+                            if (walletType.isBlank()) {
+                                viewModel.openWebDexWithUrl(webActionUrl)
+                            } else {
+                                launchUri(viewModel.getRemoveLiquidityWalletUrl(pool, percent, walletType), webActionUrl)
+                            }
                         },
                         onBack = { viewModel.navigateBack() }
                     )
@@ -486,7 +566,7 @@ fun HimexSwapApp() {
                         onToggleEmergencyPause = { viewModel.toggleEmergencyPause() },
                         onToggleTokenVerification = { viewModel.toggleTokenVerification(it) }
                     )
-                    DexScreen.WEB_DEX_VIEW -> WebDexViewScreen()
+                    DexScreen.WEB_DEX_VIEW -> WebDexViewScreen(initialUrl = webDexUrl)
                 }
             }
         }
@@ -509,6 +589,10 @@ fun HimexSwapApp() {
             networkSymbol = currentNetwork.symbol,
             onConnectCustom = { viewModel.connectWalletWithAddress(it) },
             onDisconnect = { viewModel.disconnectWallet() },
+            onOpenWebDex = {
+                viewModel.closeWalletModal()
+                viewModel.openWebDexWithUrl("https://himexswap.onrender.com/dex.html?autoConnect=1")
+            },
             onDismiss = { viewModel.closeWalletModal() }
         )
     }

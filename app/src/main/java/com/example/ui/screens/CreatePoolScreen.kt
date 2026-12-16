@@ -77,6 +77,7 @@ fun CreatePoolScreen(
         minPrice: Double?,
         maxPrice: Double?
     ) -> Unit,
+    onLaunchOnChainCreatePool: (tokenA: Token, tokenB: Token, feeTier: Double, walletType: String) -> Unit = { _, _, _, _ -> },
     onBack: () -> Unit
 ) {
     var step by remember { mutableIntStateOf(1) }
@@ -1055,6 +1056,50 @@ fun CreatePoolScreen(
                             fontSize = 15.sp
                         )
                     }
+
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = DarkBackground,
+                        border = BorderStroke(1.dp, CryptoGreen.copy(alpha = 0.4f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("create_pool_onchain_launchers")
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "Sign Create Pool On-Chain (${tokA.symbol}/${tokB.symbol})",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = CryptoGreen
+                            )
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(
+                                    onClick = { onLaunchOnChainCreatePool(tokA, tokB, selectedFeeTier, "metamask") },
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                    modifier = Modifier.weight(1f).minimumInteractiveComponentSize().testTag("create_pool_launch_metamask")
+                                ) {
+                                    Text("MetaMask", fontSize = 11.sp, color = BnbGold, fontWeight = FontWeight.Bold)
+                                }
+                                OutlinedButton(
+                                    onClick = { onLaunchOnChainCreatePool(tokA, tokB, selectedFeeTier, "trust") },
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                    modifier = Modifier.weight(1f).minimumInteractiveComponentSize().testTag("create_pool_launch_trust")
+                                ) {
+                                    Text("Trust", fontSize = 11.sp, color = NeonCyan, fontWeight = FontWeight.Bold)
+                                }
+                                OutlinedButton(
+                                    onClick = { onLaunchOnChainCreatePool(tokA, tokB, selectedFeeTier, "") },
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                    modifier = Modifier.weight(1f).minimumInteractiveComponentSize().testTag("create_pool_launch_webdex")
+                                ) {
+                                    Text("Web DEX", fontSize = 11.sp, color = CryptoGreen, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1197,7 +1242,9 @@ private fun PriceBoundStepperCard(
                     onClick = onDecrement,
                     shape = CircleShape,
                     color = DarkSurfaceElevated,
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .size(34.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text("−", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -1219,7 +1266,9 @@ private fun PriceBoundStepperCard(
                     onClick = onIncrement,
                     shape = CircleShape,
                     color = DarkSurfaceElevated,
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .size(34.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text("+", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)

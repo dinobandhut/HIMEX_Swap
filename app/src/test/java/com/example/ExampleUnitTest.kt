@@ -358,5 +358,64 @@ class ExampleUnitTest {
         repo.connectWallet("0x2222222222222222222222222222222222222222")
         assertTrue(repo.pools.value.all { it.userLpBalance == 0.0 && it.userSharePercent == 0.0 })
     }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
+    fun `verify native HMX WHMX and ERC20 HMX tokens are distinct and action URLs prefill properly`() {
+        val dispatcher = kotlinx.coroutines.test.UnconfinedTestDispatcher()
+        kotlinx.coroutines.Dispatchers.setMain(dispatcher)
+        try {
+            val repo = DexRepository()
+            val nativeHmx = repo.tokens.value.firstOrNull { it.symbol == "NATIVE_HMX" }
+            val whmx = repo.tokens.value.firstOrNull { it.symbol == "WHMX" }
+            val erc20Hmx = repo.tokens.value.firstOrNull { it.symbol == "HMX" }
+            assertNotNull(nativeHmx)
+            assertNotNull(whmx)
+            assertNotNull(erc20Hmx)
+            assertEquals("NATIVE", nativeHmx!!.address)
+            assertEquals(DexRepository.OFFICIAL_WHMX_ADDRESS, whmx!!.address)
+            assertEquals(DexRepository.OFFICIAL_HMX_TOKEN_ADDRESS, erc20Hmx!!.address)
+
+            val vm = com.example.ui.viewmodel.DexViewModel()
+            vm.updateSwapAmountIn("12.5")
+            val webSwapUrl = vm.getSwapWalletUrl("")
+            assertTrue(webSwapUrl.contains("page=swap"))
+            assertTrue(webSwapUrl.contains("tokenIn=HMX"))
+            assertTrue(webSwapUrl.contains("tokenOut=USDT"))
+            assertTrue(webSwapUrl.contains("amount=12.5"))
+
+            val mmSwapUrl = vm.getSwapWalletUrl("metamask")
+            assertTrue(mmSwapUrl.startsWith("https://metamask.app.link/dapp/himexswap.onrender.com/dex.html"))
+
+            val trustSwapUrl = vm.getSwapWalletUrl("trust")
+            assertTrue(trustSwapUrl.startsWith("https://link.trustwallet.com/open_url?coin_id=60"))
+
+            val hmxUsdtPool = repo.pools.value.first { it.id == "HMX-USDT" }
+            val addUrl = vm.getAddLiquidityWalletUrl(hmxUsdtPool, 25.0, "")
+            assertTrue(addUrl.contains("page=add-liq"))
+            assertTrue(addUrl.contains("amountA=25.0"))
+
+            val remUrl = vm.getRemoveLiquidityWalletUrl(hmxUsdtPool, 75.0, "")
+            assertTrue(remUrl.contains("page=remove-liq"))
+            assertTrue(remUrl.contains("pct=75"))
+
+            val createUrl = vm.getCreatePoolWalletUrl(whmx, erc20Hmx, 0.25, "")
+            assertTrue(createUrl.contains("page=create-pool"))
+            assertTrue(createUrl.contains("tokenA=WHMX"))
+
+            val listUrl = vm.getListingWalletUrl(DexRepository.OFFICIAL_USDT_TOKEN_ADDRESS, "")
+            assertTrue(listUrl.contains("page=listing"))
+            assertTrue(listUrl.contains("tokenAddress=${DexRepository.OFFICIAL_USDT_TOKEN_ADDRESS}"))
+
+            val mmListUrl = vm.getListingWalletUrl(DexRepository.OFFICIAL_USDT_TOKEN_ADDRESS, "metamask")
+            assertTrue(mmListUrl.startsWith("https://metamask.app.link/dapp/himexswap.onrender.com/dex.html"))
+
+            vm.openWebDexWithUrl(webSwapUrl)
+            assertEquals(webSwapUrl, vm.webDexUrl.value)
+            assertEquals(com.example.ui.viewmodel.DexScreen.WEB_DEX_VIEW, vm.currentScreen.value)
+        } finally {
+            kotlinx.coroutines.Dispatchers.resetMain()
+        }
+    }
 }
 

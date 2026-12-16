@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -504,7 +505,9 @@ fun PortfolioScreen(
                                     showSendDialog = false
                                     try {
                                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(deepLink)))
-                                    } catch (_: Exception) {}
+                                    } catch (_: Exception) {
+                                        Toast.makeText(context, "MetaMask app not found on device", Toast.LENGTH_SHORT).show()
+                                    }
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = BnbGold, contentColor = Color.Black),
@@ -525,7 +528,9 @@ fun PortfolioScreen(
                                     showSendDialog = false
                                     try {
                                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(deepLink)))
-                                    } catch (_: Exception) {}
+                                    } catch (_: Exception) {
+                                        Toast.makeText(context, "No wallet app found for ethereum: send URI", Toast.LENGTH_SHORT).show()
+                                    }
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = Color.Black),
@@ -680,8 +685,11 @@ fun TransactionHistoryScreen(
 
                             Row {
                                 IconButton(
-                                    onClick = { clipboardManager.setText(AnnotatedString(tx.txHash)) },
-                                    modifier = Modifier.size(28.dp)
+                                    onClick = {
+                                        clipboardManager.setText(AnnotatedString(tx.txHash))
+                                        Toast.makeText(context, "Tx hash copied", Toast.LENGTH_SHORT).show()
+                                    },
+                                    modifier = Modifier.minimumInteractiveComponentSize()
                                 ) {
                                     Icon(Icons.Default.ContentCopy, contentDescription = "Copy", tint = TextSecondary, modifier = Modifier.size(16.dp))
                                 }
@@ -691,9 +699,11 @@ fun TransactionHistoryScreen(
                                         try {
                                             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
                                             context.startActivity(intent)
-                                        } catch (_: Exception) {}
+                                        } catch (_: Exception) {
+                                            Toast.makeText(context, "Unable to open block explorer", Toast.LENGTH_SHORT).show()
+                                        }
                                     },
-                                    modifier = Modifier.size(28.dp)
+                                    modifier = Modifier.minimumInteractiveComponentSize()
                                 ) {
                                     Icon(Icons.Default.OpenInNew, contentDescription = "Explorer", tint = NeonCyan, modifier = Modifier.size(16.dp))
                                 }

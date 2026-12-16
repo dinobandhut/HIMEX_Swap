@@ -36,6 +36,9 @@ fun HomeDashboardScreen(
     pools: List<LiquidityPool>,
     recentTransactions: List<TransactionRecord>,
     connectedWallet: String? = null,
+    isSyncingWallet: Boolean = false,
+    walletSyncError: String? = null,
+    onRefresh: () -> Unit = {},
     onConnectWallet: () -> Unit = {},
     onNavigate: (DexScreen) -> Unit,
     onSelectToken: (Token) -> Unit,
@@ -164,13 +167,80 @@ fun HomeDashboardScreen(
                     fontWeight = FontWeight.Bold,
                     color = NeonCyan
                 )
-                if (myPools.isNotEmpty()) {
-                    Text(
-                        text = "$${"%,.2f".format(totalMyLpUsd)}",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = CryptoGreen
-                    )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (myPools.isNotEmpty()) {
+                        Text(
+                            text = "$${"%,.2f".format(totalMyLpUsd)}",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = CryptoGreen
+                        )
+                    }
+                    if (connectedWallet != null) {
+                        TextButton(
+                            onClick = onRefresh,
+                            enabled = !isSyncingWallet,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.testTag("home_sync_liquidity_button")
+                        ) {
+                            if (isSyncingWallet) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(14.dp),
+                                    strokeWidth = 2.dp,
+                                    color = BnbGold
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text("Syncing", fontSize = 11.sp, color = BnbGold, fontWeight = FontWeight.Bold)
+                            } else {
+                                Icon(
+                                    Icons.Default.Refresh,
+                                    contentDescription = "Sync On-Chain Pools",
+                                    tint = BnbGold,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text("Sync", fontSize = 11.sp, color = BnbGold, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (connectedWallet != null && !walletSyncError.isNullOrBlank()) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = CryptoRed.copy(alpha = 0.12f),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, CryptoRed.copy(alpha = 0.45f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("home_sync_error_card")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "RPC Sync Notice: $walletSyncError",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = WarningAmber,
+                            modifier = Modifier.weight(1f).padding(end = 8.dp)
+                        )
+                        OutlinedButton(
+                            onClick = onRefresh,
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Text("Retry", fontSize = 11.sp, color = BnbGold, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
             }
         }
@@ -206,6 +276,39 @@ fun HomeDashboardScreen(
                             shape = RoundedCornerShape(10.dp)
                         ) {
                             Text("Connect", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        } else if (isSyncingWallet && myPools.isEmpty()) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = DarkSurfaceElevated,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, BnbGold.copy(alpha = 0.45f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("home_added_liquidity_syncing_card")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.5.dp,
+                            color = BnbGold
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Syncing on-chain pools & balances...", fontWeight = FontWeight.Bold, color = TextPrimary)
+                            Text(
+                                "Scanning HIMEX Smart Chain factories & LP contracts for your wallet.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextSecondary
+                            )
                         }
                     }
                 }

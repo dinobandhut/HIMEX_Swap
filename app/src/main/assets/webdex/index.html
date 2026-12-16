@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HIMEX Swap – Permissionless Decentralized Exchange on HIMEX Smart Chain</title>
+  <link rel="icon" href="https://gateway.pinata.cloud/ipfs/bafkreibo2rh25mov53dumr4ddpwdseal3sov3gq7f6t7zdojmxv266nhgy" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    body {
+      background-color: #090c12;
+      color: #f5f7fa;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .glass-card {
+      background: rgba(19, 24, 35, 0.85);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(38, 50, 73, 0.9);
+    }
+    .gold-gradient {
+      background: linear-gradient(135deg, #f0b90b 0%, #ffd859 100%);
+      color: #0b0e14;
+    }
+    .gold-gradient:hover {
+      filter: brightness(1.07);
+    }
+    .hero-glow {
+      background: radial-gradient(circle at 50% 0%, rgba(240, 185, 11, 0.16), transparent 60%),
+                  radial-gradient(circle at 85% 30%, rgba(0, 242, 254, 0.10), transparent 45%);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col hero-glow">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-50 border-b border-gray-800/80 bg-[#090c12]/90 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
+      <a href="index.html" class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl gold-gradient flex items-center justify-center font-black text-xl shadow-lg overflow-hidden">
+          <img src="https://gateway.pinata.cloud/ipfs/bafkreibo2rh25mov53dumr4ddpwdseal3sov3gq7f6t7zdojmxv266nhgy" alt="HIMEX Swap" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+          <span class="hidden w-full h-full items-center justify-center">H</span>
+        </div>
+        <div>
+          <span class="text-xl font-extrabold tracking-tight text-white">HIMEX Swap</span>
+          <span class="block text-[10px] font-bold uppercase tracking-widest text-yellow-400">HIMEX Smart Chain DEX</span>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center space-x-6 text-sm font-semibold text-gray-300">
+        <a href="#features" class="hover:text-yellow-400 transition">Features</a>
+        <a href="#listing" class="hover:text-yellow-400 transition">List Token (5 USDT)</a>
+        <a href="#networks" class="hover:text-yellow-400 transition">Networks</a>
+        <a href="#contracts" class="hover:text-yellow-400 transition">Smart Contracts</a>
+        <a href="https://explorerhimex.duckdns.org" target="_blank" rel="noopener noreferrer" class="hover:text-cyan-400 transition">Explorer</a>
+        <a href="https://himex.duckdns.org" target="_blank" rel="noopener noreferrer" class="hover:text-cyan-400 transition">Chain Info</a>
+      </nav>
+
+      <div class="flex items-center space-x-3">
+        <span class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-full bg-gray-900 border border-gray-700 text-xs font-semibold text-emerald-400">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 mr-2 animate-pulse"></span>
+          HIMEX Block: <span id="heroBlock" class="ml-1 font-mono">...</span>
+        </span>
+        <a href="dex.html" class="gold-gradient px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold shadow-lg transition flex items-center space-x-2">
+          <span>Launch DEX App</span>
+          <i class="fas fa-arrow-right"></i>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 pt-16 pb-20 text-center">
+    <div class="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-yellow-500/10 border border-yellow-500/30 text-yellow-300 text-xs font-bold mb-6">
+      <i class="fas fa-bolt"></i>
+      <span>Uniswap V3 Inspired AMM • Permissionless Listing on HIMEX Smart Chain</span>
+    </div>
+
+    <h1 class="text-4xl sm:text-6xl font-black tracking-tight text-white max-w-4xl mx-auto leading-tight">
+      Swap, Earn &amp; List Any Token <span class="text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-amber-300 to-cyan-400">Without Permission</span>
+    </h1>
+
+    <p class="mt-5 text-base sm:text-lg text-gray-400 max-w-2xl mx-auto">
+      HIMEX Swap is a non-custodial decentralized cryptocurrency exchange on HIMEX Smart Chain (HMX) where any wallet user can trade ERC-20/BEP-20 tokens, create liquidity pools, bridge assets, and list new tokens instantly.
+    </p>
+
+    <div class="mt-9 flex flex-wrap justify-center gap-4">
+      <a href="dex.html" class="gold-gradient px-8 py-4 rounded-2xl text-base font-black shadow-2xl flex items-center space-x-2">
+        <i class="fas fa-exchange-alt"></i>
+        <span>Open HIMEX Swap DEX</span>
+      </a>
+      <a href="dex.html#bridge" class="px-8 py-4 rounded-2xl bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 hover:bg-emerald-500/25 text-base font-bold transition flex items-center space-x-2">
+        <i class="fas fa-link"></i>
+        <span>Cross-Chain Bridge</span>
+      </a>
+      <a href="dex.html#listing" class="px-8 py-4 rounded-2xl bg-cyan-500/15 border border-cyan-400/50 text-cyan-300 hover:bg-cyan-500/25 text-base font-bold transition flex items-center space-x-2">
+        <i class="fas fa-plus-circle"></i>
+        <span>List Your Token (5 USDT)</span>
+      </a>
+    </div>
+
+    <!-- Protocol Stats Strip -->
+    <div class="mt-16 grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mx-auto">
+      <div class="glass-card rounded-2xl p-5 text-left">
+        <div class="text-xs text-gray-400 font-semibold">Swap Fee Tier</div>
+        <div class="text-2xl font-black text-white mt-1">0.05% – 1.0%</div>
+        <div class="text-[11px] text-emerald-400 mt-1">LP &amp; Protocol Split</div>
+      </div>
+      <div class="glass-card rounded-2xl p-5 text-left">
+        <div class="text-xs text-gray-400 font-semibold">Token Listing Fee</div>
+        <div class="text-2xl font-black text-yellow-400 mt-1">5.00 USDT</div>
+        <div class="text-[11px] text-gray-400 mt-1">100% On-Chain Transfer</div>
+      </div>
+      <div class="glass-card rounded-2xl p-5 text-left">
+        <div class="text-xs text-gray-400 font-semibold">Primary Chain</div>
+        <div class="text-2xl font-black text-cyan-400 mt-1">HIMEX Chain</div>
+        <div class="text-[11px] text-emerald-400 mt-1">HMX • Chain ID 810161</div>
+      </div>
+      <div class="glass-card rounded-2xl p-5 text-left">
+        <div class="text-xs text-gray-400 font-semibold">Custody Model</div>
+        <div class="text-2xl font-black text-white mt-1">100% Web3</div>
+        <div class="text-[11px] text-emerald-400 mt-1">Non-Custodial Smart Contracts</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section id="features" class="max-w-7xl mx-auto px-4 sm:px-6 py-16 border-t border-gray-800/70">
+    <div class="text-center mb-12">
+      <h2 class="text-3xl font-black text-white">Complete 12-Module DEX Ecosystem</h2>
+      <p class="text-sm text-gray-400 mt-2">Built with audited AMM patterns, native HMX / WHMX routing, real wallet integration, and PostgreSQL indexing.</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="glass-card rounded-2xl p-6 space-y-3">
+        <div class="w-12 h-12 rounded-xl bg-yellow-500/15 text-yellow-400 flex items-center justify-center text-xl">
+          <i class="fas fa-sync-alt"></i>
+        </div>
+        <h3 class="text-lg font-bold text-white">AMM Swap Engine</h3>
+        <p class="text-sm text-gray-400">Live constant-product quotes ($x \cdot y = k$), 1:1 native HMX &harr; WHMX wrapping, slippage protection, and live OHLC charts.</p>
+      </div>
+
+      <div class="glass-card rounded-2xl p-6 space-y-3">
+        <div class="w-12 h-12 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center text-xl">
+          <i class="fas fa-bolt"></i>
+        </div>
+        <h3 class="text-lg font-bold text-white">Permissionless Token Listing</h3>
+        <p class="text-sm text-gray-400">Connect MetaMask, Trust Wallet, or WalletConnect, paste your contract address for automatic RPC metadata verification, pay 5 USDT, and list instantly.</p>
+      </div>
+
+      <div class="glass-card rounded-2xl p-6 space-y-3">
+        <div class="w-12 h-12 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-xl">
+          <i class="fas fa-water"></i>
+        </div>
+        <h3 class="text-lg font-bold text-white">Liquidity Pools &amp; Farming Fees</h3>
+        <p class="text-sm text-gray-400">Create custom token pairs via HIMEX Swap Factory, supply native HMX or ERC-20 liquidity, and earn 0.20% LP fees on every trade.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Permissionless Listing Flow -->
+  <section id="listing" class="max-w-7xl mx-auto px-4 sm:px-6 py-16 border-t border-gray-800/70">
+    <div class="glass-card rounded-3xl p-8 md:p-10 grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+      <div class="space-y-4">
+        <span class="px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 text-xs font-bold">On-Chain Fee Collection</span>
+        <h2 class="text-3xl font-black text-white">Automated 5 USDT Listing System</h2>
+        <p class="text-sm text-gray-400">
+          Listing fees are never stored in a centralized database. Every listing transaction atomically verifies payment on-chain and transfers 5 USDT directly to the official HIMEX Swap fee receiver wallet:
+        </p>
+        <div class="p-4 rounded-xl bg-[#090c12] border border-gray-800">
+          <div class="text-[11px] uppercase tracking-wider text-gray-400 font-bold">Official DEX Owner &amp; Fee Receiver</div>
+          <div class="text-sm font-mono text-cyan-400 font-bold mt-1 break-all select-all">0x3f48248FFE235a5205d1D781fB6c852c71fc1556</div>
+        </div>
+        <div class="pt-2">
+          <a href="dex.html#listing" class="gold-gradient inline-flex items-center space-x-2 px-6 py-3 rounded-xl text-sm font-extrabold">
+            <span>List a Token Now</span>
+            <i class="fas fa-arrow-right"></i>
+          </a>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex items-start space-x-3 p-4 rounded-xl bg-[#0d111a] border border-gray-800">
+          <span class="w-7 h-7 rounded-full gold-gradient flex items-center justify-center font-black text-xs shrink-0">1</span>
+          <div>
+            <h4 class="font-bold text-sm text-white">Connect Wallet &amp; Enter Contract</h4>
+            <p class="text-xs text-gray-400 mt-0.5">Select HIMEX Smart Chain, ETH, BNB, Polygon, or Core Mainnet and paste any token contract.</p>
+          </div>
+        </div>
+        <div class="flex items-start space-x-3 p-4 rounded-xl bg-[#0d111a] border border-gray-800">
+          <span class="w-7 h-7 rounded-full gold-gradient flex items-center justify-center font-black text-xs shrink-0">2</span>
+          <div>
+            <h4 class="font-bold text-sm text-white">Live Blockchain Metadata Inspection</h4>
+            <p class="text-xs text-gray-400 mt-0.5">Automatically reads contract bytecode, name, symbol, and decimals via JSON-RPC.</p>
+          </div>
+        </div>
+        <div class="flex items-start space-x-3 p-4 rounded-xl bg-[#0d111a] border border-gray-800">
+          <span class="w-7 h-7 rounded-full gold-gradient flex items-center justify-center font-black text-xs shrink-0">3</span>
+          <div>
+            <h4 class="font-bold text-sm text-white">Pay 5 USDT &amp; Auto-Register</h4>
+            <p class="text-xs text-gray-400 mt-0.5">If registration reverts, fee payment reverts safely—zero risk of lost funds.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Multi-Chain Architecture -->
+  <section id="networks" class="max-w-7xl mx-auto px-4 sm:px-6 py-14 border-t border-gray-800/70">
+    <div class="text-center mb-10">
+      <h2 class="text-2xl font-black text-white">Multi-Chain Mainnet Architecture</h2>
+      <p class="text-xs text-gray-400 mt-1">Mainnet-only routing across HIMEX Smart Chain, Ethereum, BNB Chain, Polygon, and Core.</p>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 text-center">
+      <div class="glass-card rounded-xl p-4 border-yellow-500/40">
+        <div class="text-yellow-400 font-black">HIMEX Smart Chain</div>
+        <div class="text-[11px] text-cyan-300 mt-1">HMX • Chain 810161</div>
+      </div>
+      <div class="glass-card rounded-xl p-4">
+        <div class="text-indigo-400 font-black">Ethereum</div>
+        <div class="text-[11px] text-emerald-400 mt-1">Mainnet • Chain 1</div>
+      </div>
+      <div class="glass-card rounded-xl p-4">
+        <div class="text-yellow-400 font-black">BNB Chain</div>
+        <div class="text-[11px] text-emerald-400 mt-1">Mainnet • Chain 56</div>
+      </div>
+      <div class="glass-card rounded-xl p-4">
+        <div class="text-purple-400 font-black">Polygon</div>
+        <div class="text-[11px] text-emerald-400 mt-1">Mainnet • Chain 137</div>
+      </div>
+      <div class="glass-card rounded-xl p-4">
+        <div class="text-orange-400 font-black">Core</div>
+        <div class="text-[11px] text-emerald-400 mt-1">Mainnet • Chain 1116</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Smart Contracts & Backend API Checker -->
+  <section id="contracts" class="max-w-7xl mx-auto px-4 sm:px-6 py-14 border-t border-gray-800/70 grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="glass-card rounded-2xl p-6 space-y-4">
+      <h3 class="text-xl font-bold text-white">HIMEX Swap Smart Contracts Suite</h3>
+      <ul class="space-y-2 text-xs text-gray-300 font-mono">
+        <li class="p-2.5 rounded-lg bg-[#0d111a] border border-gray-800 flex justify-between items-center gap-2">
+          <span>WHMX (Wrapped HMX)</span>
+          <span class="text-yellow-400 truncate">0xE5af504d76F0633f1aad461007BD97C3DF234549</span>
+        </li>
+        <li class="p-2.5 rounded-lg bg-[#0d111a] border border-gray-800 flex justify-between items-center gap-2">
+          <span>HimexUSDT (USDT)</span>
+          <span class="text-emerald-400 truncate">0xD12d504A354B19EF4ED51F1af7B3D4cba9B13438</span>
+        </li>
+        <li class="p-2.5 rounded-lg bg-[#0d111a] border border-gray-800 flex justify-between items-center gap-2">
+          <span>HIMEX Swap Factory</span>
+          <span class="text-yellow-400 truncate">0x4c63018CFaD35142a42A857Ee79eD9151ded019A</span>
+        </li>
+        <li class="p-2.5 rounded-lg bg-[#0d111a] border border-gray-800 flex justify-between items-center gap-2">
+          <span>HIMEX Swap Router</span>
+          <span class="text-cyan-400 truncate">0xc5b708fAF468eCFB7De380F4ae5DB112065FfB7a</span>
+        </li>
+        <li class="p-2.5 rounded-lg bg-[#0d111a] border border-gray-800 flex justify-between items-center gap-2">
+          <span>HIMEX Swap Pool</span>
+          <span class="text-purple-400 truncate">0x511351296219cdE1CF143eEc5f5800B0bA193BCE</span>
+        </li>
+        <li class="p-2.5 rounded-lg bg-[#0d111a] border border-gray-800 flex justify-between items-center gap-2">
+          <span>HIMEX Listing Fee</span>
+          <span class="text-sky-400 truncate">0x1745C4791C3cDe6a4573CDAb4f96DB0395fcB1Cf</span>
+        </li>
+        <li class="p-2.5 rounded-lg bg-[#0d111a] border border-gray-800 flex justify-between items-center gap-2">
+          <span>HIMEX Bridge Vault</span>
+          <span class="text-emerald-400 truncate">0x4F17341560736050a036384c1D929026f44D5209</span>
+        </li>
+      </ul>
+    </div>
+
+    <div id="api-check" class="glass-card rounded-2xl p-6 space-y-4">
+      <h3 class="text-xl font-bold text-white">Live Backend &amp; HIMEX Chain Diagnostics</h3>
+      <p class="text-xs text-gray-400">RPC: <span class="font-mono text-cyan-300">https://rpchimex.duckdns.org/rpc</span> • API: <span class="font-mono text-emerald-300">https://explorerhimex.duckdns.org/api/v1</span></p>
+      <div class="flex gap-2">
+        <input id="backendApiInput" type="url" placeholder="https://himexswap.onrender.com" class="flex-1 bg-[#090c12] border border-gray-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-yellow-400" />
+        <button onclick="checkBackendHealth()" class="gold-gradient px-4 py-2.5 rounded-xl text-xs font-extrabold">Check /health</button>
+      </div>
+      <pre id="healthOutput" class="p-3 rounded-xl bg-[#090c12] border border-gray-800 text-[11px] text-emerald-400 font-mono overflow-x-auto hidden"></pre>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="mt-auto border-t border-gray-800/80 py-6 px-4">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-gray-500">
+      <div>© 2026 HIMEX Swap DEX • HIMEX Smart Chain (Chain ID 810161)</div>
+      <div class="flex space-x-5">
+        <a href="dex.html" class="hover:text-yellow-400">Launch DEX</a>
+        <a href="https://explorerhimex.duckdns.org" target="_blank" rel="noopener noreferrer" class="hover:text-yellow-400">Explorer</a>
+        <a href="https://himex.duckdns.org" target="_blank" rel="noopener noreferrer" class="hover:text-yellow-400">Chain Info</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const savedApi = localStorage.getItem("himexswap_api_url") || localStorage.getItem("tataswap_api_url");
+    if (savedApi) document.getElementById("backendApiInput").value = savedApi;
+
+    async function loadBlock() {
+      try {
+        const res = await fetch("https://rpchimex.duckdns.org/rpc", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] })
+        });
+        const data = await res.json();
+        if (data.result) {
+          document.getElementById("heroBlock").innerText = "#" + parseInt(data.result, 16).toLocaleString();
+        }
+      } catch {
+        document.getElementById("heroBlock").innerText = "Mainnet";
+      }
+    }
+
+    async function checkBackendHealth() {
+      const url = document.getElementById("backendApiInput").value.trim().replace(/\/$/, "");
+      const out = document.getElementById("healthOutput");
+      if (!url) return alert("Enter your Backend URL first.");
+      localStorage.setItem("himexswap_api_url", url);
+      localStorage.setItem("tataswap_api_url", url);
+      out.classList.remove("hidden");
+      out.innerText = "Connecting to " + url + "/health ...";
+      try {
+        const res = await fetch(url + "/health");
+        const json = await res.json();
+        out.innerText = JSON.stringify(json, null, 2);
+      } catch (err) {
+        out.innerText = "Error: " + err.message;
+      }
+    }
+
+    loadBlock();
+  </script>
+</body>
+</html>

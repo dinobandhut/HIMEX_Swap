@@ -118,6 +118,7 @@ fun DexTopAppBar(
                 border = androidx.compose.foundation.BorderStroke(1.dp, DarkSurfaceBorder),
                 modifier = Modifier
                     .padding(end = 6.dp)
+                    .minimumInteractiveComponentSize()
                     .testTag("network_selector_button")
             ) {
                 Row(
@@ -154,6 +155,7 @@ fun DexTopAppBar(
                 border = if (connectedWallet != null) androidx.compose.foundation.BorderStroke(1.dp, BnbGold.copy(alpha = 0.5f)) else null,
                 modifier = Modifier
                     .padding(end = 8.dp)
+                    .minimumInteractiveComponentSize()
                     .testTag("wallet_connect_button")
             ) {
                 Row(
@@ -293,6 +295,7 @@ fun WalletConnectDialog(
     networkSymbol: String,
     onConnectCustom: (String) -> Unit,
     onDisconnect: () -> Unit,
+    onOpenWebDex: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     var showAllWalletsScreen by remember { mutableStateOf(false) }
@@ -553,12 +556,25 @@ fun WalletConnectDialog(
                         }
                     }
 
+                    if (launchFeedback != null) {
+                        Text(
+                            text = launchFeedback!!,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = WarningAmber
+                        )
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         OutlinedButton(
-                            onClick = { openExternalUrl("https://metamask.app.link/dapp/himexswap.onrender.com/dex.html?autoConnect=1") },
+                            onClick = {
+                                launchFeedback = null
+                                if (!openExternalUrl("https://metamask.app.link/dapp/himexswap.onrender.com/dex.html?autoConnect=1")) {
+                                    launchFeedback = "MetaMask not found on device. Tap Web DEX instead."
+                                }
+                            },
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier
                                 .weight(1f)
@@ -568,8 +584,11 @@ fun WalletConnectDialog(
                         }
                         OutlinedButton(
                             onClick = {
+                                launchFeedback = null
                                 val enc = java.net.URLEncoder.encode("https://himexswap.onrender.com/dex.html?autoConnect=1", "UTF-8")
-                                openExternalUrl("https://link.trustwallet.com/open_url?coin_id=60&url=$enc")
+                                if (!openExternalUrl("https://link.trustwallet.com/open_url?coin_id=60&url=$enc")) {
+                                    launchFeedback = "Trust Wallet not found on device. Tap Web DEX instead."
+                                }
                             },
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier
@@ -579,7 +598,10 @@ fun WalletConnectDialog(
                             Text("Trust", fontSize = 11.sp, color = NeonCyan)
                         }
                         OutlinedButton(
-                            onClick = { openExternalUrl("https://himexswap.onrender.com/dex.html?autoConnect=1") },
+                            onClick = {
+                                onDismiss()
+                                onOpenWebDex()
+                            },
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier
                                 .weight(1f)
@@ -727,6 +749,78 @@ fun WalletConnectDialog(
                         }
                     }
 
+                    // Quick Direct DApp Launchers (always work even if WalletConnect relay is slow)
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = DarkSurfaceElevated,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, BnbGold.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "Direct DApp Browser Launchers",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = BnbGold
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        launchFeedback = null
+                                        if (!openExternalUrl("https://metamask.app.link/dapp/himexswap.onrender.com/dex.html?autoConnect=1")) {
+                                            launchFeedback = "MetaMask not found on device. Use Web DEX or WalletConnect QR."
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("wallet_direct_metamask_dapp")
+                                ) {
+                                    Text("MetaMask", fontSize = 11.sp, color = BnbGold, fontWeight = FontWeight.Bold)
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        launchFeedback = null
+                                        val enc = java.net.URLEncoder.encode("https://himexswap.onrender.com/dex.html?autoConnect=1", "UTF-8")
+                                        if (!openExternalUrl("https://link.trustwallet.com/open_url?coin_id=60&url=$enc")) {
+                                            launchFeedback = "Trust Wallet not found on device. Use Web DEX or WalletConnect QR."
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("wallet_direct_trust_dapp")
+                                ) {
+                                    Text("Trust", fontSize = 11.sp, color = NeonCyan, fontWeight = FontWeight.Bold)
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        onDismiss()
+                                        onOpenWebDex()
+                                    },
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("wallet_direct_web_dex")
+                                ) {
+                                    Text("Web DEX", fontSize = 11.sp, color = CryptoGreen, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+
                     Text(
                         text = "Choose a Wallet",
                         style = MaterialTheme.typography.labelLarge,
@@ -856,12 +950,28 @@ fun WalletConnectDialog(
                             modifier = Modifier.padding(10.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = "Or Paste 0x Wallet Address",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = TextSecondary
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Or Paste 0x Wallet Address",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextSecondary
+                                )
+                                TextButton(
+                                    onClick = {
+                                        forcePicker = false
+                                        onConnectCustom(DexRepository.OFFICIAL_OWNER_WALLET)
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                                    modifier = Modifier.testTag("connect_owner_view_button")
+                                ) {
+                                    Text("Owner (0x3f48...)", fontSize = 11.sp, color = NeonCyan, fontWeight = FontWeight.Bold)
+                                }
+                            }
                             OutlinedTextField(
                                 value = manualAddress,
                                 onValueChange = {

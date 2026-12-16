@@ -183,15 +183,29 @@ function isValidTxHash(hash) {
   return typeof hash === 'string' && /^0x[a-fA-F0-9]{64}$/.test(hash.trim());
 }
 
-// 0. Serve HIMEX Swap Web DEX static files (if ../website exists) & Root Status Endpoint
-const websiteDir = path.join(__dirname, '..', 'website');
+// 0. Serve HIMEX Swap Web DEX static files (../website or ../tataswap-web/public) & Root Status Endpoint
+const websiteCandidates = [
+  path.join(__dirname, '..', 'website'),
+  path.join(__dirname, '..', 'tataswap-web', 'public'),
+  path.join(__dirname, 'public'),
+];
+const websiteDir = websiteCandidates.find((dir) => fs.existsSync(dir)) || websiteCandidates[0];
 if (fs.existsSync(websiteDir)) {
-  app.use(express.static(websiteDir));
+  app.use(express.static(websiteDir, {
+    setHeaders: (res, filePath) => {
+      if (filePath.endsWith('.html') || filePath.endsWith('.js')) {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+      }
+    },
+  }));
 }
 
 app.get('/', (req, res) => {
   const indexPath = path.join(websiteDir, 'index.html');
   if (fs.existsSync(indexPath)) {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     return res.sendFile(indexPath);
   }
   res.json({

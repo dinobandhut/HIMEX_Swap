@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -233,8 +234,11 @@ fun TokenDetailsScreen(
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(
-                            onClick = { clipboardManager.setText(AnnotatedString(token.address)) },
-                            modifier = Modifier.size(24.dp)
+                            onClick = {
+                                clipboardManager.setText(AnnotatedString(token.address))
+                                Toast.makeText(context, "Contract address copied", Toast.LENGTH_SHORT).show()
+                            },
+                            modifier = Modifier.minimumInteractiveComponentSize()
                         ) {
                             Icon(Icons.Default.ContentCopy, contentDescription = "Copy", tint = BnbGold, modifier = Modifier.size(16.dp))
                         }
@@ -247,7 +251,9 @@ fun TokenDetailsScreen(
                         try {
                             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
                             context.startActivity(intent)
-                        } catch (_: Exception) {}
+                        } catch (_: Exception) {
+                            Toast.makeText(context, "Unable to open block explorer", Toast.LENGTH_SHORT).show()
+                        }
                     },
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = NeonCyan),

@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HIMEX Swap App – 12-Page Web3 Decentralized Exchange</title>
+  <link rel="icon" href="https://gateway.pinata.cloud/ipfs/bafkreibo2rh25mov53dumr4ddpwdseal3sov3gq7f6t7zdojmxv266nhgy" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    body { background-color: #090c12; color: #f5f7fa; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .card-dark { background-color: #131823; border: 1px solid #263249; }
+    .card-darker { background-color: #0d111a; border: 1px solid #1a2333; }
+    .gold-bg { background: linear-gradient(135deg, #f0b90b, #ffd859); color: #090c12; }
+    .nav-pill-active { background-color: rgba(240, 185, 11, 0.16); color: #f0b90b; border: 1px solid rgba(240, 185, 11, 0.45); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top App Bar -->
+  <header class="sticky top-0 z-50 bg-[#0b0e14]/95 backdrop-blur border-b border-gray-800 px-4 py-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center space-x-3">
+        <a href="index.html" class="flex items-center space-x-2">
+          <div class="w-9 h-9 rounded-xl gold-bg flex items-center justify-center font-black text-lg overflow-hidden">
+            <img src="https://gateway.pinata.cloud/ipfs/bafkreibo2rh25mov53dumr4ddpwdseal3sov3gq7f6t7zdojmxv266nhgy" alt="HIMEX Swap" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+            <span class="hidden w-full h-full items-center justify-center">H</span>
+          </div>
+          <div>
+            <span class="font-extrabold text-lg text-white">HIMEX Swap</span>
+            <span class="block text-[10px] text-yellow-400 font-bold -mt-1">DEX Terminal</span>
+          </div>
+        </a>
+      </div>
+
+      <!-- Page Tabs -->
+      <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
+        <button onclick="openPage('home')" data-page="home" class="page-btn px-3 py-1.5 rounded-lg text-gray-300 hover:text-white">Home</button>
+        <button onclick="openPage('swap')" data-page="swap" class="page-btn nav-pill-active px-3 py-1.5 rounded-lg">Swap</button>
+        <button onclick="openPage('bridge')" data-page="bridge" class="page-btn px-3 py-1.5 rounded-lg text-emerald-300 hover:text-emerald-200">Bridge</button>
+        <button onclick="openPage('explore')" data-page="explore" class="page-btn px-3 py-1.5 rounded-lg text-gray-300 hover:text-white">Explore</button>
+        <button onclick="openPage('details')" data-page="details" class="page-btn px-3 py-1.5 rounded-lg text-gray-300 hover:text-white">Token Details</button>
+        <button id="navListTokenBtn" onclick="openPage('listing')" data-page="listing" class="page-btn px-3 py-1.5 rounded-lg text-cyan-300 hover:text-cyan-200">List Token (5$)</button>
+        <button onclick="openPage('create-pool')" data-page="create-pool" class="page-btn px-3 py-1.5 rounded-lg text-gray-300 hover:text-white">Create Pool</button>
+        <button onclick="openPage('add-liq')" data-page="add-liq" class="page-btn px-3 py-1.5 rounded-lg text-gray-300 hover:text-white">Add Liquidity</button>
+        <button onclick="openPage('remove-liq')" data-page="remove-liq" class="page-btn px-3 py-1.5 rounded-lg text-gray-300 hover:text-white">Remove Liquidity</button>
+        <button onclick="openPage('portfolio')" data-page="portfolio" class="page-btn px-3 py-1.5 rounded-lg text-gray-300 hover:text-white">Portfolio</button>
+        <button onclick="openPage('history')" data-page="history" class="page-btn px-3 py-1.5 rounded-lg text-gray-300 hover:text-white">History</button>
+        <button onclick="openPage('analytics')" data-page="analytics" class="page-btn px-3 py-1.5 rounded-lg text-gray-300 hover:text-white">Analytics</button>
+        <button id="adminNavBtn" onclick="openPage('admin')" data-page="admin" class="page-btn hidden px-3 py-1.5 rounded-lg text-yellow-400 hover:text-yellow-300">Admin</button>
+      </div>
+
+      <!-- Network & Wallet -->
+      <div class="flex items-center space-x-2">
+        <select id="networkSelect" onchange="changeNetwork()" class="bg-[#131823] border border-gray-700 rounded-xl px-3 py-2 text-xs font-bold text-yellow-400 focus:outline-none">
+          <option value="himex" selected>HIMEX Smart Chain (810161)</option>
+          <option value="eth_mainnet">Ethereum Mainnet (1)</option>
+          <option value="bsc_mainnet">BNB Smart Chain (56)</option>
+          <option value="polygon_mainnet">Polygon Mainnet (137)</option>
+          <option value="core_mainnet">Core Blockchain (1116)</option>
+        </select>
+        <button onclick="connectWeb3Wallet()" id="walletBtn" class="gold-bg px-4 py-2 rounded-xl text-xs font-extrabold flex items-center space-x-1.5">
+          <i class="fas fa-wallet"></i>
+          <span id="walletText">Connect Wallet</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto p-4 pb-24 md:p-6 md:pb-6">
+
+    <!-- 1. HOME DASHBOARD -->
+    <section id="page-home" class="dex-page hidden space-y-6">
+      <div class="card-dark rounded-2xl p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h1 class="text-2xl font-black text-white">HIMEX Swap Home Dashboard</h1>
+          <p class="text-xs text-gray-400 mt-1">HIMEX Smart Chain (810161) • <a href="https://explorerhimex.duckdns.org" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline">Explorer</a> • <a href="https://himex.duckdns.org" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:underline">Info</a> • Fee Receiver: <span id="homeFeeReceiverText" class="text-cyan-400 font-mono">0x3f48248FFE235a5205d1D781fB6c852c71fc1556</span></p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="openPage('swap')" class="gold-bg px-4 py-2 rounded-xl text-xs font-bold">Swap</button>
+          <button id="homeListTokenBtn" onclick="openPage('listing')" class="px-4 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-xs font-bold">List Token (5 USDT)</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="card-dark rounded-xl p-5"><div class="text-xs text-gray-400">Active RPC Block</div><div id="dashBlock" class="text-xl font-black text-emerald-400 mt-1">Syncing...</div></div>
+        <div class="card-dark rounded-xl p-5"><div class="text-xs text-gray-400">Listing Fee</div><div id="dashListingFee" class="text-xl font-black text-yellow-400 mt-1">5.00 USDT</div></div>
+        <div class="card-dark rounded-xl p-5"><div class="text-xs text-gray-400">Listed Tokens</div><div id="dashTokensCount" class="text-xl font-black text-white mt-1">6</div></div>
+      </div>
+      <div class="card-dark rounded-xl p-4">
+        <div class="flex justify-between items-center mb-3">
+          <span class="text-xs font-bold uppercase tracking-wider text-gray-400">Live Mainnet Market Prices</span>
+          <span id="dashPriceStatus" class="text-[11px] text-emerald-400 font-semibold">Fetching live prices...</span>
+        </div>
+        <div id="homeLivePrices" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 text-xs"></div>
+      </div>
+      <div class="card-dark rounded-xl p-4 space-y-2.5 border-cyan-500/30">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-300">Your Added Liquidity Positions</span>
+            <button type="button" onclick="scanOnChainUserLiquidityPositions(true)" class="px-2 py-0.5 rounded bg-[#0d111a] border border-gray-700 text-[10px] font-bold text-gray-200 hover:text-white">&#8635; Refresh</button>
+          </div>
+          <span id="homeLiquidityTotalUsd" class="text-xs font-extrabold text-emerald-400">$0.00</span>
+        </div>
+        <div id="homeLiquidityList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs text-gray-400">Connect wallet to view which coins you added liquidity to and your balances.</div>
+      </div>
+    </section>
+
+    <!-- 2. SWAP + D3.JS HISTORICAL OHLC PRICE CHART -->
+    <section id="page-swap" class="dex-page flex flex-col items-center py-4 space-y-4">
+      <div id="swapLiveTicker" class="w-full max-w-6xl grid grid-cols-3 sm:grid-cols-5 gap-2 text-[11px]"></div>
+      <div class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- D3.js OHLC Price History Chart -->
+        <div id="swapPriceChartCard" class="lg:col-span-7 card-dark rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xl">
+          <div class="flex flex-wrap justify-between items-start gap-3">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 id="chartPairTitle" class="text-lg font-extrabold text-white">BNB / USDT</h3>
+                <span id="chartPairChange" class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[11px] font-bold">+0.00%</span>
+                <span id="chartSourceBadge" class="px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 text-[10px] font-semibold">OHLC Feed</span>
+              </div>
+              <div class="flex items-baseline gap-2 mt-1 flex-wrap">
+                <span id="chartPairRate" class="text-2xl font-black text-white">624.50</span>
+                <span id="chartPairQuoteLabel" class="text-xs font-bold text-gray-400">USDT per BNB</span>
+                <span id="chartHighLow" class="text-[11px] text-gray-400 ml-1">H: -- • L: --</span>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <div class="flex bg-[#0d111a] border border-gray-800 rounded-xl p-0.5 text-[11px] font-bold">
+                <button onclick="setChartInterval('15m')" data-interval="15m" class="chart-iv-btn px-2.5 py-1 rounded-lg text-gray-400 hover:text-white">15m</button>
+                <button onclick="setChartInterval('1h')" data-interval="1h" class="chart-iv-btn px-2.5 py-1 rounded-lg bg-yellow-400 text-black">1H</button>
+                <button onclick="setChartInterval('4h')" data-interval="4h" class="chart-iv-btn px-2.5 py-1 rounded-lg text-gray-400 hover:text-white">4H</button>
+                <button onclick="setChartInterval('1d')" data-interval="1d" class="chart-iv-btn px-2.5 py-1 rounded-lg text-gray-400 hover:text-white">1D</button>
+              </div>
+              <div class="flex bg-[#0d111a] border border-gray-800 rounded-xl p-0.5 text-[11px] font-bold">
+                <button onclick="setChartMode('candles')" data-mode="candles" class="chart-mode-btn px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300">Candles</button>
+                <button onclick="setChartMode('area')" data-mode="area" class="chart-mode-btn px-2.5 py-1 rounded-lg text-gray-400 hover:text-white">Area</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="chartOhlcReadout" class="card-darker rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-gray-300">
+            <span>O: <strong id="ohlcOpen" class="text-white">--</strong></span>
+            <span>H: <strong id="ohlcHigh" class="text-emerald-400">--</strong></span>
+            <span>L: <strong id="ohlcLow" class="text-red-400">--</strong></span>
+            <span>C: <strong id="ohlcClose" class="text-yellow-400">--</strong></span>
+            <span>Vol: <strong id="ohlcVol" class="text-cyan-300">--</strong></span>
+            <span id="ohlcTime" class="text-gray-400">--</span>
+          </div>
+
+          <div id="swapD3ChartWrap" class="relative w-full h-[290px] sm:h-[340px] card-darker rounded-xl overflow-hidden">
+            <div id="swapD3Chart" class="w-full h-full"></div>
+            <div id="swapChartTooltip" class="hidden pointer-events-none absolute top-2 left-2 bg-[#090c12]/95 border border-gray-700 rounded-lg px-2.5 py-1.5 text-[11px] font-mono shadow-xl z-10"></div>
+            <div id="chartLoadingState" class="hidden absolute inset-0 bg-[#0d111a]/80 backdrop-blur-[1px] flex items-center justify-center text-xs font-bold text-yellow-400">
+              <i class="fas fa-chart-candlestick mr-2"></i> Loading pair OHLC history...
+            </div>
+          </div>
+        </div>
+
+        <!-- Swap Execution Card -->
+        <div class="lg:col-span-5 w-full max-w-md lg:max-w-none mx-auto card-dark rounded-2xl p-5 space-y-3 shadow-2xl">
+          <div class="flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+              <h2 class="text-lg font-bold">Swap</h2>
+              <span id="priceFeedBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-bold">● Syncing</span>
+            </div>
+            <div class="text-xs text-gray-400">Slippage:
+              <select id="slippageVal" onchange="recalcSwap()" class="bg-gray-900 border border-gray-700 rounded px-2 py-0.5 text-yellow-400 font-bold">
+                <option value="0.1">0.1%</option>
+                <option value="0.5" selected>0.5%</option>
+                <option value="1.0">1.0%</option>
+              </select>
+            </div>
+          </div>
+          <div class="card-darker rounded-xl p-3.5">
+            <div class="flex justify-between text-xs text-gray-400 mb-1">
+              <span>You Pay</span>
+              <div class="flex items-center gap-2">
+                <span id="swapBalIn">Balance: --</span>
+                <button type="button" onclick="setSwapMax()" class="text-yellow-400 font-bold hover:underline">Max</button>
+              </div>
+            </div>
+            <div class="flex justify-between items-center gap-2">
+              <input id="swapAmountIn" type="number" value="0.1" step="any" oninput="recalcSwap()" class="bg-transparent text-2xl font-bold text-white w-full focus:outline-none" />
+              <select id="swapInToken" onchange="recalcSwap()" class="bg-gray-800 px-3 py-1.5 rounded-xl text-sm font-bold text-yellow-400">
+                <option value="NATIVE_HMX" selected>HMX (Native Coin)</option><option value="HMX">HMX (ERC-20)</option><option value="WHMX">WHMX (Wrapped)</option><option value="BNB">BNB</option><option value="ETH">ETH</option><option value="POL">POL</option><option value="CORE">CORE</option><option value="USDT">USDT</option><option value="CAKE">CAKE</option><option value="BTCB">BTCB</option>
+              </select>
+            </div>
+            <div id="swapPayUsd" class="text-[11px] text-gray-400 mt-1">~$0.00 USD</div>
+          </div>
+          <div class="flex justify-center -my-2">
+            <button onclick="flipSwap()" class="w-8 h-8 rounded-full card-dark border border-yellow-500/50 text-yellow-400 font-bold text-sm">⇅</button>
+          </div>
+          <div class="card-darker rounded-xl p-3.5">
+            <div class="flex justify-between text-xs text-gray-400 mb-1"><span>You Receive</span><span>AMM Estimate</span></div>
+            <div class="flex justify-between items-center gap-2">
+              <span id="swapAmountOut" class="text-2xl font-bold text-emerald-400">62.29</span>
+              <select id="swapOutToken" onchange="recalcSwap()" class="bg-gray-800 px-3 py-1.5 rounded-xl text-sm font-bold text-emerald-400">
+                <option value="USDT" selected>USDT</option><option value="NATIVE_HMX">HMX (Native Coin)</option><option value="HMX">HMX (ERC-20)</option><option value="WHMX">WHMX (Wrapped)</option><option value="BNB">BNB</option><option value="ETH">ETH</option><option value="POL">POL</option><option value="CORE">CORE</option><option value="CAKE">CAKE</option><option value="BTCB">BTCB</option>
+              </select>
+            </div>
+            <div id="swapOutUsd" class="text-[11px] text-gray-400 mt-1">~$0.00 USD</div>
+          </div>
+          <div class="card-darker rounded-xl p-3 text-xs text-gray-400 space-y-1">
+            <div class="flex justify-between"><span>Rate</span><span id="swapRate" class="text-white">1 BNB = 624.50 USDT</span></div>
+            <div class="flex justify-between"><span>Minimum Received</span><span id="swapMinRec" class="text-white">61.98 USDT</span></div>
+            <div class="flex justify-between"><span>Fee Split</span><span id="swapFeeSplitText" class="text-white">0.20% LP + 0.05% Treasury</span></div>
+          </div>
+          <button id="swapSubmitBtn" onclick="submitSwap()" class="w-full py-3.5 rounded-xl gold-bg font-extrabold text-sm">Execute Swap</button>
+          <div id="swapNotice" class="text-xs text-center text-amber-300 hidden"></div>
+        </div>
+      </div>
+
+      <!-- Added Liquidity Summary Directly Visible After Wallet Connect -->
+      <div id="swapLiquidityCard" class="w-full max-w-6xl card-dark rounded-2xl p-4 sm:p-5 space-y-3 border border-cyan-500/30">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="text-sm font-extrabold text-cyan-300">Your Added Liquidity (Coins &amp; Balances)</h3>
+            <button type="button" onclick="scanOnChainUserLiquidityPositions(true)" class="px-2.5 py-0.5 rounded-lg bg-[#0d111a] border border-gray-700 text-[11px] font-bold text-gray-200 hover:text-white">&#8635; Sync On-Chain</button>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="swapLiquidityTotalUsd" class="text-xs font-extrabold text-emerald-400">$0.00</span>
+            <button type="button" onclick="openPage('add-liq')" class="px-3 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-300 text-[11px] font-bold">+ Add Liquidity</button>
+          </div>
+        </div>
+        <div id="swapLiquidityList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs text-gray-400">Connect wallet to view which coins you added liquidity to and your LP balances.</div>
+      </div>
+    </section>
+
+    <!-- 2b. CROSS-CHAIN BRIDGE & SWAP -->
+    <section id="page-bridge" class="dex-page hidden space-y-5">
+      <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="lg:col-span-6 card-dark rounded-2xl p-5 space-y-4 shadow-2xl border-emerald-500/30">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+                <i class="fas fa-link text-emerald-400"></i> Cross-Chain Bridge &amp; Swap
+              </h2>
+              <p class="text-[11px] text-gray-400">Move &amp; swap tokens across HIMEX Smart Chain, BSC, Ethereum, Polygon &amp; Core</p>
+            </div>
+            <span id="bridgeRelayerBadge" class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px] font-bold">● RPC Verified</span>
+          </div>
+
+          <!-- Source Chain & Token -->
+          <div class="card-darker rounded-xl p-4 space-y-2.5 border border-gray-800">
+            <div class="flex justify-between items-center text-xs text-gray-400">
+              <span class="font-bold text-gray-300">From Blockchain</span>
+              <span id="bridgeSourceChainBadge" class="text-[11px] text-yellow-400 font-mono">Chain ID: 56</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <select id="bridgeSourceChain" onchange="onBridgeSourceChainChange()" class="bg-[#131823] border border-gray-700 rounded-xl px-3 py-2 text-xs font-bold text-yellow-400">
+                <option value="bsc_mainnet" selected>BNB Smart Chain (56)</option>
+                <option value="eth_mainnet">Ethereum Mainnet (1)</option>
+                <option value="polygon_mainnet">Polygon Mainnet (137)</option>
+                <option value="core_mainnet">Core Blockchain (1116)</option>
+                <option value="himex">HIMEX Smart Chain (810161)</option>
+              </select>
+              <select id="bridgeSourceToken" onchange="recalcBridge()" class="bg-[#131823] border border-gray-700 rounded-xl px-3 py-2 text-xs font-bold text-white"></select>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <input id="bridgeAmountIn" type="number" value="10" step="any" oninput="recalcBridge()" placeholder="0.00" class="bg-transparent text-2xl font-black text-white w-full focus:outline-none" />
+              <span id="bridgeInUsd" class="text-xs text-gray-400 shrink-0">~$0.00</span>
+            </div>
+          </div>
+
+          <!-- Flip -->
+          <div class="flex justify-center -my-2">
+            <button onclick="flipBridgeChains()" class="w-9 h-9 rounded-full card-dark border border-emerald-500/50 text-emerald-300 font-bold text-sm hover:bg-emerald-500/10">⇅</button>
+          </div>
+
+          <!-- Destination Chain & Token -->
+          <div class="card-darker rounded-xl p-4 space-y-2.5 border border-emerald-500/25">
+            <div class="flex justify-between items-center text-xs text-gray-400">
+              <span class="font-bold text-emerald-300">To Blockchain</span>
+              <span id="bridgeDestChainBadge" class="text-[11px] text-emerald-400 font-mono">Chain ID: 810161</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <select id="bridgeDestChain" onchange="onBridgeDestChainChange()" class="bg-[#131823] border border-gray-700 rounded-xl px-3 py-2 text-xs font-bold text-emerald-400">
+                <option value="himex" selected>HIMEX Smart Chain (810161)</option>
+                <option value="bsc_mainnet">BNB Smart Chain (56)</option>
+                <option value="eth_mainnet">Ethereum Mainnet (1)</option>
+                <option value="polygon_mainnet">Polygon Mainnet (137)</option>
+                <option value="core_mainnet">Core Blockchain (1116)</option>
+              </select>
+              <select id="bridgeDestToken" onchange="recalcBridge()" class="bg-[#131823] border border-gray-700 rounded-xl px-3 py-2 text-xs font-bold text-emerald-300"></select>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <span id="bridgeAmountOut" class="text-2xl font-black text-emerald-400">0.00</span>
+              <span id="bridgeOutUsd" class="text-xs text-gray-400 shrink-0">~$0.00</span>
+            </div>
+          </div>
+
+          <!-- Recipient -->
+          <div class="card-darker rounded-xl p-3 space-y-1.5 text-xs">
+            <label class="block text-[11px] text-gray-400">Recipient Address on Destination Chain</label>
+            <input id="bridgeRecipient" placeholder="Connected wallet 0x... (auto-filled)" class="w-full bg-[#090c12] border border-gray-700 rounded-lg px-3 py-2 font-mono text-xs text-white" />
+          </div>
+
+          <!-- Quote Details -->
+          <div class="card-darker rounded-xl p-3.5 text-xs text-gray-400 space-y-1.5">
+            <div class="flex justify-between"><span>Conversion Rate</span><span id="bridgeRateText" class="text-white font-semibold">--</span></div>
+            <div class="flex justify-between"><span id="bridgeFeeRuleLabel">Bridge Fee (0.10% / Owner 0%)</span><span id="bridgeFeeText" class="text-yellow-400 font-semibold">--</span></div>
+            <div class="flex justify-between gap-2"><span>Bridge Custody Vault</span><span id="bridgeVaultAddr" class="font-mono text-cyan-300 truncate max-w-[200px]">0x3f48...1556</span></div>
+          </div>
+
+          <button onclick="submitBridgeTransfer()" class="w-full py-3.5 rounded-xl gold-bg font-extrabold text-sm shadow-lg">Bridge &amp; Swap Across Chains</button>
+          <div id="bridgeNotice" class="text-xs text-center hidden p-2.5 rounded-xl bg-[#090c12] border border-gray-800"></div>
+        </div>
+
+        <!-- Live Bridge Transfer Tracker -->
+        <div class="lg:col-span-6 card-dark rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-white">Cross-Chain Bridge Tracker</h3>
+              <p class="text-[11px] text-gray-400">Live RPC verification &amp; destination payout status</p>
+            </div>
+            <button onclick="loadBridgeTransfers()" class="px-3 py-1.5 rounded-lg bg-[#0d111a] border border-gray-700 text-xs font-bold text-cyan-300 hover:text-white">
+              <i class="fas fa-sync-alt mr-1"></i> Refresh
+            </button>
+          </div>
+          <div id="bridgeTransfersList" class="space-y-2.5 text-xs max-h-[540px] overflow-y-auto pr-1">
+            <div class="text-gray-500 text-center py-8">No cross-chain bridge transfers yet. Connect your wallet to bridge tokens across networks.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. EXPLORE TOKENS -->
+    <section id="page-explore" class="dex-page hidden space-y-4">
+      <div class="flex flex-col sm:flex-row justify-between gap-3">
+        <h2 class="text-xl font-bold">Explore Tokens</h2>
+        <input id="exploreSearch" oninput="renderTokensTable()" placeholder="Search name, symbol, or 0x address..." class="bg-[#131823] border border-gray-700 rounded-xl px-4 py-2 text-xs text-white w-full sm:w-72" />
+      </div>
+      <div class="card-dark rounded-2xl overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="border-b border-gray-800 text-gray-400 uppercase">
+            <tr><th class="p-4">Token</th><th class="p-4">Contract</th><th class="p-4">Price</th><th class="p-4">Status</th><th class="p-4">Action</th></tr>
+          </thead>
+          <tbody id="exploreTableBody" class="divide-y divide-gray-800/60"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. TOKEN DETAILS -->
+    <section id="page-details" class="dex-page hidden max-w-2xl mx-auto">
+      <div class="card-dark rounded-2xl p-6 space-y-4">
+        <div class="flex justify-between items-center">
+          <div>
+            <h2 id="detailTitle" class="text-2xl font-black">BNB (BNB)</h2>
+            <p id="detailAddress" class="text-xs font-mono text-gray-400 mt-1">0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c</p>
+          </div>
+          <span id="detailPrice" class="text-2xl font-black text-emerald-400">$624.50</span>
+        </div>
+        <div class="flex gap-3">
+          <button onclick="tradeDetailToken()" class="gold-bg px-5 py-2.5 rounded-xl text-xs font-bold">Trade Token</button>
+          <button onclick="addLiqDetailToken()" class="px-5 py-2.5 rounded-xl border border-cyan-400/50 text-cyan-300 text-xs font-bold">Add Liquidity</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. CREATE TOKEN LISTING -->
+    <section id="page-listing" class="dex-page hidden max-w-2xl mx-auto">
+      <div class="card-dark rounded-2xl p-6 space-y-4">
+        <h2 class="text-xl font-bold text-white">Permissionless Token Listing</h2>
+        <p id="listFeeIntroText" class="text-xs text-gray-400">Inspect any BEP-20/ERC-20 contract on-chain and pay the automated 5 USDT listing fee directly to the DEX owner wallet.</p>
+        <input id="listAddrInput" oninput="onListAddrInputChange()" placeholder="Enter 0x Token Contract Address" class="w-full bg-[#0d111a] border border-gray-700 rounded-xl p-3 text-xs font-mono text-white" />
+        <button onclick="inspectListToken()" class="w-full py-2.5 rounded-xl bg-cyan-500 text-black font-bold text-xs">1. Detect Name, Symbol &amp; Decimals via RPC</button>
+        <div id="listPreview" class="card-darker rounded-xl p-4 text-xs space-y-1 hidden">
+          <div>Name: <strong id="lpName">-</strong> | Symbol: <strong id="lpSym" class="text-yellow-400">-</strong> | Decimals: <strong id="lpDec">18</strong></div>
+          <div class="text-amber-300 pt-1">⚠️ Community listed tokens start unverified. Traders must verify contract safety.</div>
+        </div>
+        <div id="listFeeBox" class="p-4 rounded-xl bg-yellow-500/10 border border-yellow-500/30 text-xs space-y-1">
+          <div class="flex justify-between items-center font-bold">
+            <span>Required Fee:</span>
+            <div class="flex items-center gap-2">
+              <span id="listOwnerBadge" class="hidden px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[10px] font-extrabold">OWNER • FEE EXEMPT</span>
+              <span id="listFeeAmountText" class="text-yellow-400">5.00 USDT</span>
+            </div>
+          </div>
+          <div>Receiver Wallet: <span id="listFeeReceiverText" class="font-mono text-cyan-400 break-all">0x3f48248FFE235a5205d1D781fB6c852c71fc1556</span></div>
+        </div>
+        <button id="listSubmitBtn" onclick="submitListToken()" class="w-full py-3.5 rounded-xl gold-bg font-extrabold text-sm">2. Pay 5 USDT &amp; List Token</button>
+        <div id="listResultMsg" class="text-xs text-center text-amber-300 hidden"></div>
+      </div>
+    </section>
+
+    <!-- 6. CREATE LIQUIDITY POOL (2-STEP FLOW) -->
+    <section id="page-create-pool" class="dex-page hidden max-w-xl mx-auto space-y-4">
+      <div class="text-xs text-gray-400">Your positions &nbsp;&rsaquo;&nbsp; <span class="text-gray-200 font-semibold">Create Pool</span></div>
+      <div class="flex items-center gap-3">
+        <button onclick="openPage('portfolio')" aria-label="Back" class="w-10 h-10 rounded-xl bg-[#131823] border border-gray-800 hover:border-gray-600 flex items-center justify-center text-white font-bold">&larr;</button>
+        <h2 class="text-2xl font-extrabold text-white">Create Pool</h2>
+      </div>
+
+      <div class="card-dark rounded-2xl p-5 sm:p-6 space-y-5 border border-gray-800">
+        <!-- Step Indicator -->
+        <div class="flex items-center gap-3 pb-3 border-b border-gray-800">
+          <div id="cpStepCircle" class="w-9 h-9 rounded-full bg-emerald-500 text-black font-black flex items-center justify-center text-sm shrink-0">1</div>
+          <div>
+            <div id="cpStepCounter" class="text-xs text-gray-400">Step 1 of 2</div>
+            <div id="cpStepTitle" class="text-base font-extrabold text-white">Select token pair and fees</div>
+          </div>
+        </div>
+
+        <!-- STEP 1 -->
+        <div id="cpStep1" class="space-y-5">
+          <div class="space-y-2.5">
+            <h3 class="text-base font-bold text-white">Select pair</h3>
+            <p class="text-xs text-gray-400">Choose the tokens you want to provide liquidity for. You can select tokens on all supported networks.</p>
+
+            <button id="cpTokenABtn" onclick="openCpTokenPicker('A')" class="w-full p-3.5 rounded-2xl bg-[#0d111a] border border-gray-800 hover:border-gray-600 flex items-center justify-between text-left transition">
+              <div class="flex items-center gap-3">
+                <span id="cpTokenAIcon" class="w-8 h-8 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-extrabold flex items-center justify-center">?</span>
+                <span id="cpTokenALabel" class="text-sm font-bold text-white">Choose token</span>
+              </div>
+              <span class="text-gray-400 text-sm">&#9662;</span>
+            </button>
+
+            <button id="cpTokenBBtn" onclick="openCpTokenPicker('B')" class="w-full p-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black flex items-center justify-between text-left transition">
+              <div class="flex items-center gap-3">
+                <span id="cpTokenBIcon" class="hidden w-8 h-8 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold flex items-center justify-center">?</span>
+                <span id="cpTokenBLabel" class="text-sm font-extrabold">Choose token</span>
+              </div>
+              <span id="cpTokenBArrow" class="text-sm font-bold">&#9662;</span>
+            </button>
+
+            <!-- Optional Hook Card -->
+            <div id="cpHookCard" class="rounded-2xl bg-[#0b0f17] border border-gray-800 p-4 space-y-3">
+              <div class="flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-bold text-white">Add a hook</span>
+                    <span class="text-xs text-gray-400">(optional)</span>
+                    <span id="cpHookBadge" class="hidden px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">Hooked</span>
+                  </div>
+                  <div id="cpHookSubtitle" class="text-xs text-gray-400 truncate">Hooks allow for advanced position customization.</div>
+                </div>
+                <button onclick="toggleCpHookPanel()" class="px-3 py-2 rounded-xl bg-[#141b29] hover:bg-[#1c2538] border border-gray-700 text-xs font-bold text-white shrink-0">🔍 Search</button>
+              </div>
+              <div id="cpHookPanel" class="hidden space-y-2 pt-2 border-t border-gray-800">
+                <input id="cpHookInput" placeholder="Enter 0x Hook Contract Address" class="w-full bg-[#131823] border border-gray-700 rounded-xl px-3 py-2 text-xs font-mono text-white" />
+                <div class="grid grid-cols-1 gap-1.5">
+                  <button onclick="selectHookPreset('0x000000000000000000000000000000000000H001')" class="text-left p-2 rounded-lg bg-[#131823] hover:bg-[#1a2234] border border-gray-800 text-xs">
+                    <div class="font-bold text-white">Dynamic Volatility Fee Hook</div>
+                    <div class="text-[11px] text-gray-400">Adjusts swap fee dynamically during volatility</div>
+                  </button>
+                  <button onclick="selectHookPreset('0x000000000000000000000000000000000000H002')" class="text-left p-2 rounded-lg bg-[#131823] hover:bg-[#1a2234] border border-gray-800 text-xs">
+                    <div class="font-bold text-white">TWAMM Streaming Order Hook</div>
+                    <div class="text-[11px] text-gray-400">Time-weighted long-duration order execution</div>
+                  </button>
+                </div>
+                <div class="flex justify-between gap-2">
+                  <button onclick="clearCpHook()" class="px-3 py-1.5 rounded-lg text-xs font-bold text-red-400 hover:bg-red-500/10">Clear</button>
+                  <button onclick="applyCpHook()" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-black text-xs font-bold">Apply Hook</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Fee Tier Section -->
+          <div class="space-y-3">
+            <h3 class="text-base font-bold text-white">Fee tier</h3>
+            <p class="text-xs text-gray-400">The amount earned providing liquidity. Choose an amount that suits your risk tolerance and strategy.</p>
+
+            <div class="rounded-2xl bg-[#0b0f17] border border-gray-800 p-4 flex items-center justify-between">
+              <div>
+                <div id="cpFeeSummary" class="text-sm font-bold text-white">0.25% fee tier</div>
+                <div class="text-xs text-gray-400">The % you will earn in fees</div>
+              </div>
+              <button id="cpFeeCollapseBtn" onclick="toggleCpFeeGrid()" class="px-3 py-1.5 rounded-xl bg-[#141b29] border border-gray-700 text-xs font-bold text-white">Less &#9652;</button>
+            </div>
+
+            <div id="cpFeeGridWrap" class="space-y-3">
+              <div id="cpFeeGrid" class="grid grid-cols-2 gap-2.5">
+                <button onclick="selectCpFeeTier(0.0075)" data-fee="0.0075" class="cp-fee-card text-left p-3.5 rounded-2xl bg-[#0b0f17] border border-gray-800 hover:border-gray-600 space-y-1.5 transition">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-extrabold text-white">0.0075%</span>
+                    <span class="cp-fee-check hidden w-5 h-5 rounded-full bg-emerald-500 text-black text-[11px] font-black items-center justify-center">&#10003;</span>
+                  </div>
+                  <div class="text-[11px] text-gray-400 leading-snug">Commonly used for very stable pairs.</div>
+                  <div class="cp-fee-status text-[11px] text-gray-500 pt-1">Not created</div>
+                </button>
+                <button onclick="selectCpFeeTier(0.0375)" data-fee="0.0375" class="cp-fee-card text-left p-3.5 rounded-2xl bg-[#0b0f17] border border-gray-800 hover:border-gray-600 space-y-1.5 transition">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-extrabold text-white">0.0375%</span>
+                    <span class="cp-fee-check hidden w-5 h-5 rounded-full bg-emerald-500 text-black text-[11px] font-black items-center justify-center">&#10003;</span>
+                  </div>
+                  <div class="text-[11px] text-gray-400 leading-snug">Commonly used for stable pairs.</div>
+                  <div class="cp-fee-status text-[11px] text-gray-500 pt-1">Not created</div>
+                </button>
+                <button onclick="selectCpFeeTier(0.25)" data-fee="0.25" class="cp-fee-card text-left p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500 space-y-1.5 transition">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-extrabold text-white">0.25%</span>
+                    <span class="cp-fee-check flex w-5 h-5 rounded-full bg-emerald-500 text-black text-[11px] font-black items-center justify-center">&#10003;</span>
+                  </div>
+                  <div class="text-[11px] text-gray-400 leading-snug">Commonly used for most pairs.</div>
+                  <div class="cp-fee-status text-[11px] text-gray-500 pt-1">Not created</div>
+                </button>
+                <button onclick="selectCpFeeTier(0.9)" data-fee="0.9" class="cp-fee-card text-left p-3.5 rounded-2xl bg-[#0b0f17] border border-gray-800 hover:border-gray-600 space-y-1.5 transition">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-extrabold text-white">0.9%</span>
+                    <span class="cp-fee-check hidden w-5 h-5 rounded-full bg-emerald-500 text-black text-[11px] font-black items-center justify-center">&#10003;</span>
+                  </div>
+                  <div class="text-[11px] text-gray-400 leading-snug">Commonly used for exotic pairs.</div>
+                  <div class="cp-fee-status text-[11px] text-gray-500 pt-1">Not created</div>
+                </button>
+              </div>
+
+              <button onclick="toggleCpCustomFee()" class="flex items-center gap-2 text-xs text-gray-300 hover:text-white font-semibold py-1">
+                <span>🔍</span>
+                <span>Search or create other fee tiers <span class="text-gray-500">(Advanced)</span></span>
+              </button>
+              <div id="cpCustomFeePanel" class="hidden flex gap-2">
+                <input id="cpCustomFeeInput" type="number" step="0.0001" min="0.0001" max="10" placeholder="Custom fee % (e.g. 0.05, 0.3, 1.0)" class="flex-1 bg-[#0d111a] border border-gray-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <button onclick="applyCpCustomFee()" class="px-4 py-2 rounded-xl bg-emerald-500 text-black text-xs font-extrabold">Apply</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Info Box -->
+          <div class="rounded-2xl bg-[#0b0f17] border border-gray-800 p-4 flex items-start gap-3">
+            <span class="text-gray-400 text-sm mt-0.5">&#9432;</span>
+            <div class="space-y-1">
+              <div class="text-xs font-bold text-white">Creating new pool</div>
+              <div class="text-xs text-gray-400 leading-relaxed">Your selections will create a new liquidity pool which may result in lower initial liquidity and increased volatility. Consider adding to an existing pool to minimize these risks.</div>
+            </div>
+          </div>
+
+          <button id="cpContinueBtn" onclick="goToCreatePoolStep2()" class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-sm transition">Continue</button>
+        </div>
+
+        <!-- STEP 2 -->
+        <div id="cpStep2" class="hidden space-y-5">
+          <!-- Selected Pair Header -->
+          <div class="rounded-2xl bg-[#0b0f17] border border-gray-800 px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="cpSummaryPair" class="text-sm font-extrabold text-white">POL / HMX</span>
+              <span id="cpSummaryFee" class="px-2 py-0.5 rounded-lg bg-[#141b29] text-gray-300 text-[11px] font-bold">0.25%</span>
+              <span id="cpSummaryHook" class="hidden px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-400 text-[11px] font-bold">Hooked</span>
+            </div>
+            <button onclick="goToCreatePoolStep1()" class="text-xs font-bold text-emerald-400 hover:underline px-2 py-1">Edit</button>
+          </div>
+
+          <!-- Set Initial Price -->
+          <div class="space-y-3">
+            <h3 class="text-base font-bold text-white">Set initial price</h3>
+            <p class="text-xs text-gray-400">When creating a new pool, you must set the starting exchange rate for both tokens. This rate will reflect the initial market price.</p>
+
+            <div class="rounded-2xl bg-[#0b0f17] border border-gray-800 p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs text-gray-400 font-semibold">Initial price</span>
+                <div class="inline-flex rounded-full bg-[#131823] border border-gray-800 p-0.5">
+                  <button id="cpBaseBtnA" onclick="setCpPriceBase('A')" class="px-3 py-1 rounded-full bg-emerald-500 text-black text-xs font-extrabold">POL</button>
+                  <button id="cpBaseBtnB" onclick="setCpPriceBase('B')" class="px-3 py-1 rounded-full text-gray-400 text-xs font-bold">HMX</button>
+                </div>
+              </div>
+              <input id="cpInitialPriceInput" type="number" step="any" value="0" oninput="onCpInitialPriceChange()" class="w-full bg-transparent text-3xl font-extrabold text-white outline-none" />
+              <div class="flex items-center justify-between gap-2">
+                <span id="cpInitialPriceCaption" class="text-xs text-gray-400 font-mono">HMX = 1 POL</span>
+                <button id="cpUseMarketBtn" onclick="applyCpMarketRate()" class="hidden text-xs font-bold text-emerald-400 hover:underline">Use Market Rate</button>
+              </div>
+            </div>
+
+            <div id="cpMarketWarning" class="rounded-2xl bg-[#0b0f17] border border-amber-500/30 p-3.5 flex items-center gap-3 text-xs text-gray-300">
+              <span class="text-amber-400 text-base shrink-0">&#9888;</span>
+              <span id="cpMarketWarningText">Market price not found. Please do your own research to avoid loss of funds.</span>
+            </div>
+          </div>
+
+          <!-- Set Price Range -->
+          <div class="space-y-3">
+            <h3 class="text-base font-bold text-white">Set price range</h3>
+            <div class="grid grid-cols-2 rounded-full bg-[#0b0f17] border border-gray-800 p-1">
+              <button id="cpRangeFullBtn" onclick="setCpPriceRangeMode(true)" class="py-2 rounded-full bg-[#141b29] text-white text-xs font-bold transition">Full range</button>
+              <button id="cpRangeCustomBtn" onclick="setCpPriceRangeMode(false)" class="py-2 rounded-full text-gray-400 text-xs font-bold transition">Custom range</button>
+            </div>
+
+            <div id="cpCustomRangeGrid" class="hidden grid grid-cols-2 gap-2.5">
+              <div class="rounded-2xl bg-[#0b0f17] border border-gray-800 p-3 text-center space-y-2">
+                <div class="text-xs text-gray-400">Min price</div>
+                <div class="flex items-center justify-between gap-1">
+                  <button onclick="stepCpBound('min', -1)" class="w-7 h-7 rounded-full bg-[#141b29] text-white font-bold">&minus;</button>
+                  <input id="cpMinPriceInput" type="number" step="any" value="0.0" class="w-full text-center bg-transparent text-sm font-bold text-white outline-none" />
+                  <button onclick="stepCpBound('min', 1)" class="w-7 h-7 rounded-full bg-[#141b29] text-white font-bold">+</button>
+                </div>
+                <div id="cpMinUnitLabel" class="text-[11px] text-gray-400">HMX per POL</div>
+              </div>
+              <div class="rounded-2xl bg-[#0b0f17] border border-gray-800 p-3 text-center space-y-2">
+                <div class="text-xs text-gray-400">Max price</div>
+                <div class="flex items-center justify-between gap-1">
+                  <button onclick="stepCpBound('max', -1)" class="w-7 h-7 rounded-full bg-[#141b29] text-white font-bold">&minus;</button>
+                  <input id="cpMaxPriceInput" type="text" value="∞" class="w-full text-center bg-transparent text-sm font-bold text-white outline-none" />
+                  <button onclick="stepCpBound('max', 1)" class="w-7 h-7 rounded-full bg-[#141b29] text-white font-bold">+</button>
+                </div>
+                <div id="cpMaxUnitLabel" class="text-[11px] text-gray-400">HMX per POL</div>
+              </div>
+            </div>
+
+            <p id="cpRangeDesc" class="text-xs text-gray-400 leading-relaxed">
+              Setting full range liquidity when creating a pool ensures continuous market participation across all possible prices, offering simplicity but with potential for higher impermanent loss.
+            </p>
+          </div>
+
+          <!-- Deposit Tokens -->
+          <div class="space-y-3 pt-2 border-t border-gray-800">
+            <h3 class="text-base font-bold text-white">Deposit tokens</h3>
+            <p class="text-xs text-gray-400">Specify the token amounts for your liquidity contribution.</p>
+
+            <div class="rounded-2xl bg-[#0b0f17] border border-gray-800 p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <input id="cpAmtAInput" type="number" step="any" placeholder="0" oninput="onCpAmountAChange()" class="w-full bg-transparent text-2xl font-extrabold text-white outline-none" />
+                <div class="px-3 py-1.5 rounded-full bg-[#141b29] border border-gray-700 flex items-center gap-2 shrink-0">
+                  <span id="cpDepositIconA" class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold flex items-center justify-center">PO</span>
+                  <span id="cpDepositSymA" class="text-xs font-extrabold text-white">POL</span>
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <button onclick="setCpDepositPct('A', 25)" class="px-2.5 py-1 rounded-full bg-[#141b29] hover:bg-[#1d273b] text-[11px] font-bold text-gray-300">25%</button>
+                  <button onclick="setCpDepositPct('A', 50)" class="px-2.5 py-1 rounded-full bg-[#141b29] hover:bg-[#1d273b] text-[11px] font-bold text-gray-300">50%</button>
+                  <button onclick="setCpDepositPct('A', 75)" class="px-2.5 py-1 rounded-full bg-[#141b29] hover:bg-[#1d273b] text-[11px] font-bold text-gray-300">75%</button>
+                  <button onclick="setCpDepositPct('A', 100)" class="px-2.5 py-1 rounded-full bg-[#141b29] hover:bg-[#1d273b] text-[11px] font-bold text-gray-300">Max</button>
+                </div>
+                <span id="cpBalA" class="text-xs text-gray-400">0 POL</span>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-[#0b0f17] border border-gray-800 p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <input id="cpAmtBInput" type="number" step="any" placeholder="0" class="w-full bg-transparent text-2xl font-extrabold text-white outline-none" />
+                <div class="px-3 py-1.5 rounded-full bg-[#141b29] border border-gray-700 flex items-center gap-2 shrink-0">
+                  <span id="cpDepositIconB" class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold flex items-center justify-center">HM</span>
+                  <span id="cpDepositSymB" class="text-xs font-extrabold text-white">HMX</span>
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <button onclick="setCpDepositPct('B', 25)" class="px-2.5 py-1 rounded-full bg-[#141b29] hover:bg-[#1d273b] text-[11px] font-bold text-gray-300">25%</button>
+                  <button onclick="setCpDepositPct('B', 50)" class="px-2.5 py-1 rounded-full bg-[#141b29] hover:bg-[#1d273b] text-[11px] font-bold text-gray-300">50%</button>
+                  <button onclick="setCpDepositPct('B', 75)" class="px-2.5 py-1 rounded-full bg-[#141b29] hover:bg-[#1d273b] text-[11px] font-bold text-gray-300">75%</button>
+                  <button onclick="setCpDepositPct('B', 100)" class="px-2.5 py-1 rounded-full bg-[#141b29] hover:bg-[#1d273b] text-[11px] font-bold text-gray-300">Max</button>
+                </div>
+                <span id="cpBalB" class="text-xs text-gray-400">0 HMX</span>
+              </div>
+            </div>
+
+            <div id="createPoolNotice" class="hidden text-xs p-3 rounded-xl bg-black/40 border border-gray-800"></div>
+            <button id="cpSubmitBtn" onclick="handleCpPrimaryAction()" class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-sm transition">Connect Wallet</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- On-Chain Liquidity Pools Section -->
+      <div class="card-dark rounded-2xl p-5 sm:p-6 space-y-4 border border-gray-800">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-extrabold text-white">On-Chain Liquidity Pools</h3>
+            <p id="cpPoolsNetSubtitle" class="text-xs text-gray-400">Real reserves synced from HIMEX Smart Chain</p>
+          </div>
+          <button onclick="refreshOnChainPools()" class="px-3 py-1.5 rounded-xl bg-[#141b29] hover:bg-[#1c2538] border border-gray-700 text-xs font-bold text-white">&#8635; Refresh</button>
+        </div>
+        <div id="cpOnChainPoolsList" class="text-xs text-gray-400 text-center py-4 leading-relaxed">
+          No pools deployed on this network yet. No simulated liquidity is displayed—create the first trading pair to seed real reserves.
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. ADD LIQUIDITY -->
+    <section id="page-add-liq" class="dex-page hidden max-w-lg mx-auto">
+      <div class="card-dark rounded-2xl p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl font-bold">Add Liquidity</h2>
+          <select id="addLiqFeeTier" onchange="refreshAddLiqSelectedPosition()" class="bg-[#0d111a] border border-gray-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-cyan-300">
+            <option value="0.0075">0.0075% Fee</option>
+            <option value="0.0375">0.0375% Fee</option>
+            <option value="0.25">0.25% Fee</option>
+            <option value="0.3" selected>0.3% Fee (Pool)</option>
+            <option value="0.9">0.9% Fee</option>
+          </select>
+        </div>
+
+        <!-- Import Any Custom Token (0x...) -->
+        <div class="p-3 rounded-xl bg-[#0b0f17] border border-gray-800 space-y-2">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-bold text-cyan-300">Import Any Custom Token (ERC-20)</span>
+            <span class="text-gray-400">Active Chain</span>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="addLiqCustomAddr" type="text" placeholder="Paste token contract 0x..." class="flex-1 bg-[#0d111a] border border-gray-700 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none focus:border-cyan-400" />
+            <div class="flex gap-2">
+              <select id="addLiqCustomSlot" class="bg-[#0d111a] border border-gray-700 rounded-xl px-2.5 py-2 text-xs font-bold text-gray-200">
+                <option value="A">Set as A</option>
+                <option value="B" selected>Set as B</option>
+              </select>
+              <button type="button" onclick="importCustomTokenForLiquidity()" class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-300 text-xs font-extrabold whitespace-nowrap">Import Token</button>
+            </div>
+          </div>
+          <div id="addLiqCustomStatus" class="hidden text-[11px]"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1">Token A</label>
+            <select id="addLiqTokenA" onchange="updateAddLiqBalanceLabels()" class="w-full bg-[#0d111a] border border-gray-700 rounded-xl p-2.5 text-xs font-bold text-yellow-400">
+              <option value="NATIVE_HMX" selected>HMX (Native Coin)</option><option value="HMX">HMX (ERC-20)</option><option value="WHMX">WHMX (Wrapped)</option><option value="BNB">BNB</option><option value="USDT">USDT</option><option value="ETH">ETH</option><option value="POL">POL</option><option value="CORE">CORE</option><option value="CAKE">CAKE</option><option value="BTCB">BTCB</option>
+            </select>
+            <div id="addLiqAddrHintA" class="text-[10px] text-gray-400 mt-1 px-1 truncate">Native Gas Coin</div>
+          </div>
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1">Token B</label>
+            <select id="addLiqTokenB" onchange="updateAddLiqBalanceLabels()" class="w-full bg-[#0d111a] border border-gray-700 rounded-xl p-2.5 text-xs font-bold text-emerald-400">
+              <option value="USDT" selected>USDT</option><option value="NATIVE_HMX">HMX (Native Coin)</option><option value="HMX">HMX (ERC-20)</option><option value="WHMX">WHMX (Wrapped)</option><option value="BNB">BNB</option><option value="ETH">ETH</option><option value="POL">POL</option><option value="CORE">CORE</option><option value="CAKE">CAKE</option><option value="BTCB">BTCB</option>
+            </select>
+            <div id="addLiqAddrHintB" class="text-[10px] text-gray-400 mt-1 px-1 truncate">--</div>
+          </div>
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] text-gray-400 px-1">
+            <span id="addLiqBalA">Token A Balance: --</span>
+            <button type="button" onclick="setAddLiqMax('A')" class="text-yellow-400 font-bold hover:underline">Max</button>
+          </div>
+          <input id="addLiqAmtA" type="number" step="any" placeholder="Token A Amount" class="w-full bg-[#0d111a] border border-gray-700 rounded-xl p-3 text-sm text-white" />
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] text-gray-400 px-1">
+            <span id="addLiqBalB">Token B Balance: --</span>
+            <button type="button" onclick="setAddLiqMax('B')" class="text-emerald-400 font-bold hover:underline">Max</button>
+          </div>
+          <input id="addLiqAmtB" type="number" step="any" placeholder="Token B Amount" class="w-full bg-[#0d111a] border border-gray-700 rounded-xl p-3 text-sm text-white" />
+        </div>
+        <button onclick="submitAddLiquidity()" class="w-full py-3 rounded-xl gold-bg font-extrabold text-sm">Supply Liquidity</button>
+        <div id="addLiqNotice" class="hidden text-xs text-center text-amber-300"></div>
+
+        <!-- User's Current Added Liquidity in Selected Pair -->
+        <div id="addLiqUserPosCard" class="p-3.5 rounded-xl bg-[#0b0f17] border border-cyan-500/30 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-cyan-300">Your Added Liquidity (This Pair)</span>
+            <button type="button" onclick="refreshAddLiqSelectedPosition(true)" class="px-2 py-0.5 rounded bg-[#141b29] hover:bg-[#1e293b] text-[10px] font-bold text-white">&#8635; Refresh</button>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-gray-400">Pool Contract</span>
+            <span id="addLiqCurPoolAddr" class="font-mono text-gray-200">--</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-gray-400">Pool Total Reserves</span>
+            <span id="addLiqCurPoolReserves" class="font-semibold text-gray-200">--</span>
+          </div>
+          <div class="flex items-center justify-between pt-1.5 border-t border-gray-800">
+            <span class="text-gray-400">Your Added Balance</span>
+            <span id="addLiqCurAddedTokens" class="font-extrabold text-emerald-400 text-right">--</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-gray-400">Your LP Tokens / Share</span>
+            <span id="addLiqCurLpBal" class="font-bold text-yellow-400">--</span>
+          </div>
+          <div id="addLiqCurWithdrawRow" class="hidden pt-1">
+            <button type="button" onclick="openRemoveLiqForSelection()" class="w-full py-2 rounded-lg bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 text-red-300 font-bold text-xs">Withdraw / Remove This Liquidity &rarr;</button>
+          </div>
+        </div>
+
+        <!-- All Active LP Positions -->
+        <div class="p-3.5 rounded-xl bg-[#0b0f17] border border-gray-800 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-white">All Your Added Liquidity Pools</span>
+            <span class="text-[10px] text-gray-400">On-Chain LP</span>
+          </div>
+          <div id="addLiqAllPositionsList" class="space-y-2 text-[11px] text-gray-400">Connect wallet to view your added liquidity.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. REMOVE LIQUIDITY -->
+    <section id="page-remove-liq" class="dex-page hidden max-w-lg mx-auto">
+      <div class="card-dark rounded-2xl p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl font-bold">Remove Liquidity</h2>
+          <select id="remLiqFeeTier" onchange="refreshRemoveLiqPoolInfo()" class="bg-[#0d111a] border border-gray-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-cyan-300">
+            <option value="0.0075">0.0075% Fee</option>
+            <option value="0.0375">0.0375% Fee</option>
+            <option value="0.25">0.25% Fee</option>
+            <option value="0.3" selected>0.3% Fee (Pool)</option>
+            <option value="0.9">0.9% Fee</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1">Token A</label>
+            <select id="remLiqTokenA" onchange="refreshRemoveLiqPoolInfo()" class="w-full bg-[#0d111a] border border-gray-700 rounded-xl p-2.5 text-xs font-bold text-yellow-400">
+              <option value="NATIVE_HMX" selected>HMX (Native Coin)</option><option value="HMX">HMX (ERC-20)</option><option value="WHMX">WHMX (Wrapped)</option><option value="USDT">USDT</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1">Token B</label>
+            <select id="remLiqTokenB" onchange="refreshRemoveLiqPoolInfo()" class="w-full bg-[#0d111a] border border-gray-700 rounded-xl p-2.5 text-xs font-bold text-emerald-400">
+              <option value="USDT" selected>USDT</option><option value="NATIVE_HMX">HMX (Native Coin)</option><option value="HMX">HMX (ERC-20)</option><option value="WHMX">WHMX (Wrapped)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="remLiqPoolCard" class="p-3.5 rounded-xl bg-[#0b0f17] border border-gray-800 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-gray-400">Pool Contract</span>
+            <div class="flex items-center gap-2">
+              <span id="remLiqPoolAddrLabel" class="font-mono text-cyan-300">Checking...</span>
+              <button type="button" onclick="refreshRemoveLiqPoolInfo(true)" class="px-2 py-0.5 rounded bg-[#141b29] hover:bg-[#1e293b] text-[10px] font-bold text-white">&#8635; Refresh</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-gray-400">Pool Total Reserves</span>
+            <span id="remLiqTotalReservesLabel" class="font-semibold text-gray-300">--</span>
+          </div>
+          <div class="flex items-center justify-between pt-1.5 border-t border-gray-800">
+            <span class="text-gray-300 font-semibold">Your Added Balance (100%)</span>
+            <span id="remLiqAddedBalLabel" class="font-extrabold text-cyan-300 text-right">--</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-gray-400">Your LP Balance &amp; Share</span>
+            <span id="remLiqLpBalLabel" class="font-extrabold text-yellow-400 text-right">--</span>
+          </div>
+          <div class="flex items-center justify-between pt-1.5 border-t border-gray-800">
+            <span class="text-gray-400">Withdrawing Now</span>
+            <span id="remLiqEstOutLabel" class="font-bold text-emerald-400 text-right">--</span>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs text-gray-400">
+            <span>Percentage to Withdraw: <span id="remPctLabel" class="text-yellow-400 font-bold">50%</span></span>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="setRemLiqPct(25)" class="px-2 py-0.5 rounded bg-[#141b29] hover:bg-[#1f293d] text-[11px] font-bold text-gray-200">25%</button>
+              <button type="button" onclick="setRemLiqPct(50)" class="px-2 py-0.5 rounded bg-[#141b29] hover:bg-[#1f293d] text-[11px] font-bold text-gray-200">50%</button>
+              <button type="button" onclick="setRemLiqPct(75)" class="px-2 py-0.5 rounded bg-[#141b29] hover:bg-[#1f293d] text-[11px] font-bold text-gray-200">75%</button>
+              <button type="button" onclick="setRemLiqPct(100)" class="px-2 py-0.5 rounded bg-[#141b29] hover:bg-[#1f293d] text-[11px] font-bold text-gray-200">Max</button>
+            </div>
+          </div>
+          <input id="remLiqPct" type="range" min="1" max="100" value="50" oninput="onRemLiqSliderChange(this.value)" class="w-full accent-yellow-400" />
+        </div>
+
+        <button id="remLiqSubmitBtn" onclick="submitRemoveLiquidity()" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-sm">Withdraw Liquidity</button>
+        <div id="remLiqNotice" class="hidden text-xs text-center text-amber-300"></div>
+
+        <!-- Tap any active pool position to pre-fill Withdraw -->
+        <div class="p-3.5 rounded-xl bg-[#0b0f17] border border-gray-800 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-white">Your Added Liquidity Positions</span>
+            <span class="text-[10px] text-cyan-300">Tap to Select</span>
+          </div>
+          <div id="remLiqAllPositionsList" class="space-y-2 text-[11px] text-gray-400">Connect wallet to view your added liquidity.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. PORTFOLIO & REAL COIN TRANSFER -->
+    <section id="page-portfolio" class="dex-page hidden max-w-2xl mx-auto space-y-4">
+      <div class="card-dark rounded-2xl p-6 space-y-4">
+        <div class="flex justify-between items-center">
+          <h2 class="text-xl font-bold">Wallet Portfolio (Live Market Value)</h2>
+          <button onclick="refreshBalance()" class="px-3 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 text-xs font-bold">Refresh RPC</button>
+        </div>
+        <div class="card-darker rounded-xl p-4 space-y-2">
+          <div class="text-xs text-gray-400">Connected Address</div>
+          <div id="portAddr" class="text-sm font-mono text-yellow-400 font-bold break-all">Not connected</div>
+          <div class="grid grid-cols-2 gap-3 pt-2 border-t border-gray-800">
+            <div>
+              <div class="text-xs text-gray-400">On-Chain Native Balance</div>
+              <div id="portBal" class="text-xl font-black text-white">--</div>
+            </div>
+            <div>
+              <div class="text-xs text-gray-400">Live Market USD Value</div>
+              <div id="portUsd" class="text-xl font-black text-emerald-400">$0.00</div>
+            </div>
+          </div>
+        </div>
+        <div class="pt-2 border-t border-gray-800">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-cyan-300 uppercase">Your Added Liquidity Positions (LP)</span>
+            <span id="portLiquidityTotalUsd" class="text-xs font-extrabold text-emerald-400">$0.00</span>
+          </div>
+          <div id="portLiquidityList" class="space-y-2 text-xs text-gray-400">Connect wallet to view your added liquidity positions.</div>
+        </div>
+        <div class="pt-2 border-t border-gray-800">
+          <div class="text-xs font-bold text-gray-400 uppercase mb-2">Token Holdings &amp; Live USD Prices</div>
+          <div id="portTokensList" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- SEND REAL CRYPTO TRANSACTION -->
+      <div class="card-dark rounded-2xl p-6 space-y-3 border-emerald-500/30">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold text-white"><i class="fas fa-paper-plane text-emerald-400 mr-2"></i>Send Real Crypto Coin</h3>
+          <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">MAINNET TX</span>
+        </div>
+        <p class="text-xs text-gray-400">Broadcast real on-chain coin or token transfers directly via MetaMask or Trust Wallet.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <select id="sendAssetSelect" class="bg-[#0d111a] border border-gray-700 rounded-xl p-3 text-xs font-bold text-yellow-400">
+            <option value="NATIVE">Native Coin (Active Chain)</option>
+            <option value="USDT">USDT (ERC-20 / BEP-20)</option>
+            <option value="HMX">HMX Token</option>
+          </select>
+          <input id="sendAmountInput" type="number" step="any" placeholder="Amount (e.g. 0.01)" class="bg-[#0d111a] border border-gray-700 rounded-xl p-3 text-xs text-white sm:col-span-2" />
+        </div>
+        <input id="sendToInput" placeholder="Recipient 0x... Address" class="w-full bg-[#0d111a] border border-gray-700 rounded-xl p-3 text-xs font-mono text-white" />
+        <button onclick="sendRealCrypto()" class="w-full py-3 rounded-xl gold-bg font-extrabold text-sm">Sign &amp; Send Real Transaction</button>
+        <div id="sendTxStatus" class="text-xs text-center hidden"></div>
+      </div>
+    </section>
+
+    <!-- 10. TRANSACTION HISTORY -->
+    <section id="page-history" class="dex-page hidden max-w-3xl mx-auto">
+      <div class="card-dark rounded-2xl p-6 space-y-3">
+        <h2 class="text-xl font-bold">Transaction History</h2>
+        <div id="historyList" class="text-xs text-gray-400">Real on-chain swaps, transfers, and listings appear here automatically.</div>
+      </div>
+    </section>
+
+    <!-- 11. ANALYTICS -->
+    <section id="page-analytics" class="dex-page hidden space-y-4">
+      <h2 class="text-xl font-bold">Protocol Analytics</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="card-dark rounded-xl p-5"><div class="text-xs text-gray-400">Swap Fee Rule</div><div id="analyticsSwapFeeRule" class="text-lg font-bold mt-1">0.20% LP / 0.05% Protocol (0.25%)</div></div>
+        <div class="card-dark rounded-xl p-5"><div class="text-xs text-gray-400">Listing Fee Rule</div><div id="analyticsListingFeeRule" class="text-lg font-bold text-yellow-400 mt-1">5.00 USDT / Listing (Owner Free)</div></div>
+        <div class="card-dark rounded-xl p-5"><div class="text-xs text-gray-400">Owner Receiver</div><div id="analyticsFeeReceiver" class="text-xs font-mono text-cyan-400 mt-2 break-all">0x3f48248FFE235a5205d1D781fB6c852c71fc1556</div></div>
+      </div>
+    </section>
+
+    <!-- 12. ADMIN DASHBOARD & SMART CONTRACT CONFIG (OWNER WALLET ONLY) -->
+    <section id="page-admin" class="dex-page hidden max-w-2xl mx-auto space-y-4">
+      <div id="adminOwnerGate" class="card-dark rounded-2xl p-6 space-y-3 border-yellow-500/40 max-w-md mx-auto text-center">
+        <div class="w-11 h-11 rounded-full bg-yellow-500/15 border border-yellow-500/40 flex items-center justify-center text-yellow-400 mx-auto">
+          <i class="fas fa-shield-alt"></i>
+        </div>
+        <h2 class="text-lg font-extrabold text-white">Owner Wallet Required</h2>
+        <p class="text-xs text-gray-400">Admin Dashboard appears and unlocks automatically only when the official DEX Owner Wallet is connected.</p>
+        <button onclick="connectWeb3Wallet()" class="gold-bg px-5 py-2.5 rounded-xl text-xs font-extrabold">Connect Owner Wallet</button>
+      </div>
+
+      <!-- Owner-Unlocked Admin Dashboard -->
+      <div id="adminDashboardContent" class="hidden card-dark rounded-2xl p-6 space-y-4 border-yellow-500/40">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xl font-bold">DEX Owner &amp; Admin Dashboard</h2>
+          <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
+            <i class="fas fa-check-circle mr-1"></i> Owner Wallet
+          </span>
+        </div>
+
+        <div class="card-darker rounded-xl p-4 text-xs space-y-2">
+          <div>Official Owner Wallet: <span class="font-mono text-emerald-300 font-bold break-all">0x3f48248FFE235a5205d1D781fB6c852c71fc1556</span></div>
+          <div>Active Fee Receiver: <span id="adminFeeReceiverDisplay" class="font-mono text-cyan-400 font-bold break-all">0x3f48248FFE235a5205d1D781fB6c852c71fc1556</span></div>
+          <div>User Listing Fee: <strong id="adminListingFeeDisplay" class="text-yellow-400">5.00 USDT</strong> | Swap Fee: <strong id="adminSwapFeeDisplay" class="text-cyan-300">0.25%</strong> | Bridge Fee: <strong id="adminBridgeFeeDisplay" class="text-emerald-300">0.10%</strong> | Owner Fee: <strong class="text-emerald-400">0.00 (Exempt)</strong></div>
+          <div>Contract Security: <span class="text-emerald-400">OnlyOwner • ReentrancyGuard • Pausable</span></div>
+        </div>
+
+        <!-- Owner Fee & Treasury Edit System -->
+        <div class="card-darker rounded-xl p-4 space-y-3.5 text-xs border border-yellow-500/40">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-bold text-white text-sm">Owner Fee &amp; Receiver Controls</span>
+              <span class="block text-[11px] text-gray-400">Edit protocol fees in UI or update smart contracts directly on-chain (Owner Wallet only)</span>
+            </div>
+            <button onclick="syncAdminFeesFromChain()" class="px-3 py-1.5 rounded-lg bg-[#131823] border border-cyan-500/40 text-cyan-300 font-bold hover:text-white">
+              <i class="fas fa-sync-alt mr-1"></i> Sync from Chain
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <!-- Listing Fee -->
+            <div class="bg-[#090c12] border border-gray-800 rounded-xl p-3 space-y-2">
+              <label class="block text-[11px] font-bold text-yellow-400">Listing Fee (USDT)</label>
+              <input id="adminEditListingFeeInput" type="number" step="0.01" min="0" value="5.00" class="w-full bg-[#131823] border border-gray-700 rounded-lg px-2.5 py-2 font-mono text-white" />
+              <div class="flex gap-1.5">
+                <button onclick="saveAdminFeeOverridesUi()" class="flex-1 py-1.5 rounded-lg bg-[#131823] border border-gray-700 text-gray-200 font-bold">Save UI</button>
+                <button onclick="updateListingFeeOnChain()" class="flex-1 py-1.5 rounded-lg gold-bg font-extrabold">On-Chain</button>
+              </div>
+            </div>
+
+            <!-- Protocol Swap Fee -->
+            <div class="bg-[#090c12] border border-gray-800 rounded-xl p-3 space-y-2">
+              <label class="block text-[11px] font-bold text-cyan-300">Default Swap Fee (% • max 1%)</label>
+              <input id="adminEditSwapFeeInput" type="number" step="0.01" min="0" max="1" value="0.25" class="w-full bg-[#131823] border border-gray-700 rounded-lg px-2.5 py-2 font-mono text-white" />
+              <div class="flex gap-1.5">
+                <button onclick="saveAdminFeeOverridesUi()" class="flex-1 py-1.5 rounded-lg bg-[#131823] border border-gray-700 text-gray-200 font-bold">Save UI</button>
+                <button onclick="updateSwapFeeOnChain()" class="flex-1 py-1.5 rounded-lg bg-cyan-500 text-black font-extrabold">On-Chain</button>
+              </div>
+            </div>
+
+            <!-- Bridge Fee -->
+            <div class="bg-[#090c12] border border-gray-800 rounded-xl p-3 space-y-2">
+              <label class="block text-[11px] font-bold text-emerald-300">Bridge Fee (% • max 5%)</label>
+              <input id="adminEditBridgeFeeInput" type="number" step="0.01" min="0" max="5" value="0.10" class="w-full bg-[#131823] border border-gray-700 rounded-lg px-2.5 py-2 font-mono text-white" />
+              <div class="flex gap-1.5">
+                <button onclick="saveAdminFeeOverridesUi()" class="flex-1 py-1.5 rounded-lg bg-[#131823] border border-gray-700 text-gray-200 font-bold">Save UI</button>
+                <button onclick="updateBridgeFeeOnChain()" class="flex-1 py-1.5 rounded-lg bg-emerald-500 text-black font-extrabold">On-Chain</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Fee Receiver Address -->
+          <div class="bg-[#090c12] border border-gray-800 rounded-xl p-3 space-y-2">
+            <label class="block text-[11px] font-bold text-gray-300">Fee Receiver / Treasury Wallet (0x...)</label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="adminEditFeeReceiverInput" value="0x3f48248FFE235a5205d1D781fB6c852c71fc1556" placeholder="0x..." class="flex-1 bg-[#131823] border border-gray-700 rounded-lg px-3 py-2 font-mono text-cyan-300" />
+              <div class="flex gap-2 shrink-0">
+                <button onclick="saveAdminFeeOverridesUi()" class="px-3 py-2 rounded-lg bg-[#131823] border border-gray-700 text-gray-200 font-bold">Save UI</button>
+                <button onclick="updateFeeReceiverOnChain()" class="px-3 py-2 rounded-lg bg-cyan-500 text-black font-extrabold">Update On-Chain</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="adminFeeStatus" class="hidden rounded-lg p-2.5 bg-[#090c12] border border-gray-800 text-xs"></div>
+        </div>
+
+        <!-- Admin Watch-Only Address Controls -->
+        <div class="card-darker rounded-xl p-4 space-y-3 text-xs border border-emerald-500/30">
+          <div class="font-bold text-white">Admin Wallet &amp; Watch-Only Controls</div>
+          <div class="flex gap-2">
+            <input id="manualWalletInput" placeholder="Watch-Only / Paste 0x EVM Address" class="flex-1 bg-[#090c12] border border-gray-700 rounded-xl px-3 py-2 text-xs font-mono text-white" />
+            <button onclick="connectManualAddress()" class="px-3 py-2 rounded-xl bg-cyan-500 text-black font-bold text-xs">Connect</button>
+          </div>
+          <div id="adminWalletFeedback" class="hidden text-xs font-semibold"></div>
+        </div>
+
+        <div class="card-darker rounded-xl p-4 space-y-3 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-white">Deployed Mainnet Contracts</span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-bold">Factory, Pool &amp; Router Active</span>
+          </div>
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1">HIMEX Swap Factory</label>
+            <input id="cfgFactoryAddr" value="0x4c63018CFaD35142a42A857Ee79eD9151ded019A" placeholder="Deployed Factory (0x...)" class="w-full bg-[#090c12] border border-emerald-500/40 rounded-lg p-2.5 font-mono text-emerald-300" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1">HIMEX Swap Pool</label>
+            <input id="cfgPoolAddr" value="0x511351296219cdE1CF143eEc5f5800B0bA193BCE" placeholder="Deployed Pool (0x...)" class="w-full bg-[#090c12] border border-cyan-500/40 rounded-lg p-2.5 font-mono text-cyan-300" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1">WHMX.sol (Wrapped Native Coin — 1:1 with Native HMX)</label>
+            <input id="cfgWhmxAddr" value="0xE5af504d76F0633f1aad461007BD97C3DF234549" placeholder="Deployed WHMX.sol (0x...)" class="w-full bg-[#090c12] border border-yellow-500/40 rounded-lg p-2.5 font-mono text-yellow-300" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1">HIMEX Swap Router</label>
+            <input id="cfgRouterAddr" value="0xc5b708fAF468eCFB7De380F4ae5DB112065FfB7a" placeholder="Deployed Router (0x...)" class="w-full bg-[#090c12] border border-emerald-500/40 rounded-lg p-2.5 font-mono text-emerald-300" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1">HIMEX Swap Listing Fee Contract</label>
+            <input id="cfgListingAddr" value="0x1745C4791C3cDe6a4573CDAb4f96DB0395fcB1Cf" placeholder="Deployed Listing Fee Contract (0x...)" class="w-full bg-[#090c12] border border-gray-700 rounded-lg p-2.5 font-mono text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1">HIMEX Swap Fee Manager Contract</label>
+            <input id="cfgFeeManagerAddr" value="0x0c195247697eaD9F1a4c4F523c1806FEAde19101" placeholder="Deployed Fee Manager Contract (0x...)" class="w-full bg-[#090c12] border border-gray-700 rounded-lg p-2.5 font-mono text-cyan-300" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1">HIMEX Swap Bridge Vault Contract</label>
+            <input id="cfgBridgeVaultAddr" value="0x4F17341560736050a036384c1D929026f44D5209" placeholder="Deployed Bridge Vault Contract (0x...)" class="w-full bg-[#090c12] border border-gray-700 rounded-lg p-2.5 font-mono text-yellow-300" />
+          </div>
+          <button onclick="saveContractConfig()" class="px-4 py-2 rounded-lg bg-cyan-500 text-black font-bold">Save Contract Addresses</button>
+          <span id="cfgSaveMsg" class="text-emerald-400 ml-2 hidden">Saved!</span>
+        </div>
+
+        <div class="card-darker rounded-xl p-4 space-y-3 text-xs border border-sky-500/30">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-white">WalletConnect Project ID</span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-bold">Active</span>
+          </div>
+          <div class="flex gap-2">
+            <input id="cfgWcProjectId" value="58ad26007a1212b3406b582c93228d50" placeholder="WalletConnect Project ID" class="flex-1 bg-[#090c12] border border-gray-700 rounded-lg p-2.5 font-mono text-emerald-300" />
+            <button onclick="copyAdminWcProjectId()" class="px-3 py-2 rounded-lg bg-[#131823] border border-gray-700 text-cyan-300 font-bold shrink-0">Copy</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="saveAdminWcProjectId()" class="px-4 py-2 rounded-lg bg-sky-500 text-black font-bold">Save Project ID</button>
+            <span id="cfgWcSaveMsg" class="text-emerald-400 hidden">Project ID Saved!</span>
+          </div>
+        </div>
+        <!-- Owner Cross-Chain Bridge Relayer Queue -->
+        <div class="card-darker rounded-xl p-4 space-y-3 text-xs border border-emerald-500/30">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="font-bold text-white">Cross-Chain Bridge Relayer Queue</span>
+              <span class="block text-[11px] text-gray-400">Verified source deposits ready for 1-click destination release</span>
+            </div>
+            <button onclick="renderAdminBridgeRelayerQueue()" class="px-3 py-1.5 rounded-lg bg-[#131823] border border-gray-700 text-cyan-300 font-bold">Refresh</button>
+          </div>
+          <div id="adminBridgeQueueList" class="space-y-2">
+            <div class="text-gray-500 text-[11px]">Loading bridge queue...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- STICKY MOBILE BOTTOM NAVIGATION BAR -->
+  <nav id="mobileBottomNav" class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0b0e14]/95 backdrop-blur border-t border-gray-800 px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
+    <div class="grid grid-cols-5 gap-1 max-w-lg mx-auto">
+      <button type="button" onclick="openPage('home')" data-mobile-page="home" class="mobile-bottom-btn flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[10px] font-bold text-gray-400 hover:text-white transition">
+        <i class="fas fa-home text-sm mb-0.5"></i>
+        <span>Home</span>
+      </button>
+      <button type="button" onclick="openPage('swap')" data-mobile-page="swap" class="mobile-bottom-btn nav-pill-active flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[10px] font-bold transition">
+        <i class="fas fa-exchange-alt text-sm mb-0.5"></i>
+        <span>Swap</span>
+      </button>
+      <button type="button" onclick="openPage('create-pool')" data-mobile-page="create-pool" class="mobile-bottom-btn flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[10px] font-bold text-gray-400 hover:text-white transition">
+        <i class="fas fa-water text-sm mb-0.5"></i>
+        <span>Pools</span>
+      </button>
+      <button type="button" onclick="openPage('listing')" data-mobile-page="listing" class="mobile-bottom-btn flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[10px] font-bold text-cyan-300 hover:text-cyan-200 transition">
+        <i class="fas fa-plus-circle text-sm mb-0.5"></i>
+        <span>List (5$)</span>
+      </button>
+      <button type="button" onclick="openPage('portfolio')" data-mobile-page="portfolio" class="mobile-bottom-btn flex flex-col items-center justify-center min-h-[48px] rounded-xl text-[10px] font-bold text-gray-400 hover:text-white transition">
+        <i class="fas fa-wallet text-sm mb-0.5"></i>
+        <span>Portfolio</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- UNIVERSAL WEB3 WALLET CONNECT MODAL (EIP-6963 + QR + WC v2 + Deep Links) -->
+  <div id="walletModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="card-dark rounded-2xl max-w-md w-full p-5 space-y-3.5 shadow-2xl my-auto">
+      <div class="flex justify-between items-center">
+        <div>
+          <h3 id="walletModalTitle" class="text-lg font-extrabold text-white">Connect a wallet</h3>
+          <p id="walletModalSubtitle" class="text-[11px] text-gray-400">EIP-6963 extensions, WalletConnect v2 QR &amp; mobile DApp deep links</p>
+        </div>
+        <button onclick="closeWalletModal()" class="text-gray-400 hover:text-white text-xl font-bold leading-none px-1">&times;</button>
+      </div>
+
+      <!-- Inline Modal Error Banner -->
+      <div id="walletModalError" class="hidden rounded-xl p-3 bg-red-500/15 border border-red-500/40 text-xs text-red-200 flex items-start justify-between gap-2">
+        <span id="walletModalErrorText"></span>
+        <button onclick="clearWalletModalError()" class="text-red-300 hover:text-white font-bold leading-none">&times;</button>
+      </div>
+
+      <!-- Connected Wallet Summary View -->
+      <div id="walletConnectedBox" class="hidden rounded-xl p-4 bg-emerald-500/10 border border-emerald-500/40 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="text-xs font-extrabold text-emerald-300" id="walletConnectedLabel">Connected</span>
+            <span id="walletConnectedChainBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-200 font-bold">Chain ID 810161 Active</span>
+          </div>
+          <button onclick="disconnectWallet()" class="px-2.5 py-1 rounded-lg bg-red-500/20 text-red-300 text-[11px] font-bold hover:bg-red-500/30 shrink-0">Disconnect</button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 bg-[#090c12] rounded-xl px-3 py-2.5 border border-gray-800">
+          <div id="walletConnectedAddr" class="text-xs font-mono text-white break-all"></div>
+          <button onclick="copyConnectedAddress()" class="px-2.5 py-1 rounded-lg bg-[#131823] hover:bg-[#1a2234] border border-gray-700 text-[11px] font-bold text-cyan-300 shrink-0">
+            <span id="copyAddrLabel">Copy</span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between text-xs px-1">
+          <span class="text-gray-400">Active Chain Balance</span>
+          <span id="walletModalBalance" class="font-extrabold text-white font-mono">0.0000 HMX</span>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 bg-[#090c12] rounded-xl px-3 py-2 border border-gray-800 text-xs">
+          <div>
+            <div class="text-gray-300 font-semibold">Wallet Session</div>
+            <div class="text-[10px] text-emerald-400">Manual disconnect only • Auto-disconnects after 7 days unused</div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px] font-bold shrink-0">7d Keep-Alive</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="switchOrAddActiveNetwork()" class="py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-200 text-xs font-bold">
+            Switch / Add Network
+          </button>
+          <button onclick="switchWalletInModal()" class="py-2 px-3 rounded-xl bg-[#131823] hover:bg-[#1a2234] border border-gray-700 text-gray-200 text-xs font-bold">
+            Switch Wallet
+          </button>
+        </div>
+      </div>
+
+      <!-- Wallet Selection View -->
+      <div id="walletSelectionView" class="space-y-3">
+        <div id="backToConnectedRow" class="hidden flex justify-end">
+          <button onclick="backToConnectedSummary()" class="text-xs font-bold text-cyan-400 hover:underline">&larr; Back to Connected Wallet</button>
+        </div>
+
+        <!-- Mobile Chrome / Safari & Embedded Iframe Helper Notice -->
+        <div id="walletEnvNotice" class="hidden rounded-xl p-3.5 bg-[#0d111a] border border-gray-800 space-y-2">
+          <div class="flex items-center gap-2 text-xs font-extrabold text-white">
+            <i class="fas fa-mobile-alt text-emerald-400"></i>
+            <span id="walletEnvNoticeHeading">Using Mobile Chrome / Safari? Tap your wallet below</span>
+          </div>
+          <p id="walletEnvNoticeText" class="text-[11px] leading-relaxed text-gray-400">
+            Standard mobile browsers do not inject MetaMask automatically. Tap your wallet below to open HIMEX Swap inside its Mobile DApp Browser and auto-connect.
+          </p>
+          <div id="walletEnvActions" class="hidden flex flex-wrap gap-2 pt-1">
+            <button onclick="openInNewBrowserTab()" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-black font-extrabold text-xs flex items-center gap-1.5">
+              <i class="fas fa-external-link-alt"></i>
+              <span>Open in New Browser Tab</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Auto-Detected Browser / EIP-6963 Extensions -->
+        <div id="detectedWalletsBox" class="hidden space-y-2">
+          <div id="detectedWalletsHeader" class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Detected Browser Wallets (0)</div>
+          <div id="detectedWalletsList" class="space-y-2"></div>
+        </div>
+
+        <div class="text-xs font-bold text-gray-300 pt-0.5">Choose a Wallet</div>
+
+        <!-- WalletConnect (Opens All Web3 Wallets Explorer + QR) -->
+        <div class="rounded-xl bg-[#0d111a] border border-gray-800 overflow-hidden">
+          <button onclick="handleWalletConnectCardClick()" class="w-full p-3 hover:bg-[#151c2c] transition flex items-center justify-between text-left">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-[#0f2537] border border-sky-400/40 flex items-center justify-center shrink-0">
+                <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="#3B99FC" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5.5 9.5C9.1 6 14.9 6 18.5 9.5"/>
+                  <path d="M8.5 13C10.5 11.1 13.5 11.1 15.5 13"/>
+                  <circle cx="9" cy="16.5" r="1.1" fill="#3B99FC" stroke="none"/>
+                  <circle cx="15" cy="16.5" r="1.1" fill="#3B99FC" stroke="none"/>
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-white truncate">WalletConnect</div>
+                <div class="text-[11px] text-gray-400 truncate" id="subWc">All Web3 wallets (400+) &amp; scannable QR code</div>
+              </div>
+            </div>
+            <span class="text-xs font-bold text-emerald-400 shrink-0 ml-2" id="wcActionBadge">Connect</span>
+          </button>
+        </div>
+
+        <!-- Dynamic All-Wallets Catalog (with Mobile Direct Open App + Desktop/Iframe QR & Pair Flow) -->
+        <div id="walletCatalogList" class="space-y-2 max-h-80 overflow-y-auto pr-0.5"></div>
+      </div>
+
+      <!-- WALLETCONNECT ALL WALLETS EXPLORER VIEW -->
+      <div id="wcAllWalletsView" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <button onclick="closeWcAllWalletsView()" class="w-9 h-9 rounded-xl bg-[#131823] hover:bg-[#1a2234] border border-gray-800 text-gray-200 flex items-center justify-center">
+            <i class="fas fa-arrow-left text-xs"></i>
+          </button>
+          <div class="flex items-center gap-1.5">
+            <span id="wcAllWalletsTitle" class="text-sm font-extrabold text-white">All Wallets</span>
+            <span id="wcAllWalletsCount" class="text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/20 border border-sky-400/35 text-sky-300 font-bold">400+</span>
+          </div>
+          <button onclick="closeWalletModal()" class="w-9 h-9 rounded-xl bg-[#131823] hover:bg-[#1a2234] border border-gray-800 text-gray-400 hover:text-white flex items-center justify-center text-base font-bold">&times;</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+            <input id="wcExplorerSearch" type="text" oninput="handleWcExplorerSearch(this.value)" placeholder="Search wallet" class="w-full bg-[#131823] border border-gray-700 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-gray-400 focus:outline-none focus:border-sky-400" />
+          </div>
+          <button id="wcQrModeToggleBtn" onclick="toggleWcQrMode()" title="Scan QR Code / wc: URL" class="w-10 h-9 rounded-xl bg-[#132d4a] hover:bg-[#1b4068] border border-sky-400/50 text-sky-400 flex items-center justify-center shrink-0">
+            <i class="fas fa-qrcode text-base"></i>
+          </button>
+        </div>
+
+        <div id="wcExplorerGridWrap" class="space-y-2">
+          <div id="wcExplorerGrid" class="grid grid-cols-3 gap-2 max-h-80 overflow-y-auto pr-0.5"></div>
+          <div class="flex items-center justify-between text-[11px] pt-1 border-t border-gray-800/80">
+            <span id="wcExplorerStatus" class="text-gray-400 truncate">Preparing WalletConnect v2...</span>
+            <button onclick="copyWcPairingUri()" id="copyWcUriFooterBtn" class="hidden text-cyan-400 font-bold hover:underline shrink-0 ml-2">Copy wc: URL</button>
+          </div>
+        </div>
+
+        <div id="wcSetupPanel" class="hidden rounded-xl border border-gray-800 bg-[#090c12] p-3.5 space-y-3">
+          <div class="flex items-center justify-between text-[11px]">
+            <span id="wcStatusText" class="text-sky-300 font-bold">WalletConnect v2 Ready</span>
+            <button onclick="startWalletConnectPairing(true)" class="text-cyan-400 font-bold hover:underline">Refresh QR</button>
+          </div>
+
+          <div id="wcQrBox" class="hidden flex flex-col items-center gap-2 bg-white rounded-xl p-3">
+            <img id="wcQrImage" alt="WalletConnect QR Code" class="w-44 h-44 object-contain" />
+            <div id="wcQrCaption" class="text-[10px] font-bold text-slate-700 text-center">Scan with MetaMask, Trust Wallet, Binance, OKX, or Bitget</div>
+          </div>
+
+          <div id="wcPairingActions" class="hidden space-y-2">
+            <div class="text-[10px] text-gray-400 font-semibold">WalletConnect URL (wc:...):</div>
+            <div class="flex items-center justify-between gap-2 bg-[#131823] rounded-lg px-2.5 py-2 border border-gray-800">
+              <span id="wcUriPreview" class="text-[10px] font-mono text-cyan-300 truncate select-all">wc:...</span>
+              <div class="flex items-center gap-2 shrink-0">
+                <button onclick="copyWcPairingUri()" class="px-2 py-1 rounded bg-cyan-500/15 border border-cyan-500/40 text-[10px] font-bold text-cyan-300" id="copyWcUriBtn">Copy WC URL</button>
+                <a id="wcDirectOpenLink" href="#" class="hidden px-2 py-1 rounded bg-emerald-500 text-black text-[10px] font-extrabold">Open WC</a>
+              </div>
+            </div>
+            <div id="wcQuickDeepLinks" class="grid grid-cols-2 gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CREATE POOL TOKEN PICKER MODAL -->
+  <div id="cpTokenPickerModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="card-dark w-full max-w-md rounded-2xl p-5 space-y-3 border border-gray-800">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white">Select Token</h3>
+        <button onclick="closeCpTokenPicker()" class="text-gray-400 hover:text-white text-lg px-2">&times;</button>
+      </div>
+      <input id="cpTokenSearchInput" oninput="renderCpTokenPickerList()" placeholder="Search symbol, name, or 0x address" class="w-full bg-[#0d111a] border border-gray-700 rounded-xl px-3 py-2.5 text-xs text-white" />
+      <div id="cpTokenPickerList" class="max-h-72 overflow-y-auto space-y-1.5"></div>
+    </div>
+  </div>
+
+  <script src="dex.js?v=20261216"></script>
+</body>
+</html>

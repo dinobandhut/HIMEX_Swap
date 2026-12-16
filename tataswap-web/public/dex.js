@@ -541,6 +541,17 @@ function openPage(pageId) {
     btn.classList.toggle("nav-pill-active", btn.dataset.page === pageId);
   });
 
+  const mobileMappedPage = (pageId === "add-liq" || pageId === "remove-liq") ? "create-pool" : pageId;
+  document.querySelectorAll(".mobile-bottom-btn").forEach(btn => {
+    const isActive = btn.dataset.mobilePage === mobileMappedPage;
+    btn.classList.toggle("nav-pill-active", isActive);
+    if (!isActive && btn.dataset.mobilePage !== "listing") {
+      btn.classList.add("text-gray-400");
+    } else if (isActive) {
+      btn.classList.remove("text-gray-400");
+    }
+  });
+
   if (pageId === "home") {
     renderAllUserLiquidityLists();
     if (walletAddress) scanOnChainUserLiquidityPositions(false).catch(() => {});
@@ -560,8 +571,12 @@ function openPage(pageId) {
   if (pageId === "create-pool") {
     renderCreatePoolUi();
     renderOnChainPools();
+    scanPublicOnChainPools(false).catch(() => {});
   }
-  if (pageId === "add-liq") updateAddLiqBalanceLabels();
+  if (pageId === "add-liq") {
+    updateAddLiqBalanceLabels();
+    refreshAddLiqSelectedPosition(false);
+  }
   if (pageId === "remove-liq") refreshRemoveLiqPoolInfo();
   if (pageId === "portfolio") {
     renderPortfolioHoldings();
@@ -3518,6 +3533,104 @@ function handleCpPrimaryAction() {
   submitCreatePool();
 }
 
+let publicOnChainPoolsCache = { key: "", ts: 0, pools: [] };
+let publicPoolsScanPromise = null;
+
+async function scanPublicOnChainPools(force = false) {
+  const cfg = getContractConfig();
+  const factories = getCandidateFactoriesForScan(cfg.factory);
+  if (factories.length === 0) return [];
+  const cacheKey = `${activeNetKey}:${factories.join(",").toLowerCase()}`;
+  if (!force && publicOnChainPoolsCache.key === cacheKey && Date.now() - publicOnChainPoolsCache.ts < 15000) {
+    renderOnChainPools();
+    return publicOnChainPoolsCache.pools;
+  }
+  if (!force && publicPoolsScanPromise) return publicPoolsScanPromise;
+
+  publicPoolsScanPromise = (async () => {
+    try {
+      const factoryPoolArrays = await Promise.all(
+        factories.map(async (fac) => {
+          const lenHex = await rpcRequest("eth_call", [{ to: fac, data: "0xefde4e64" }, "latest"]).catch(() => "0x0");
+          const totalPools = Math.min(Number(BigInt(lenHex && lenHex !== "0x" ? lenHex : "0x0")), 50);
+          if (!totalPools || totalPools <= 0) return [];
+          return Promise.all(
+            Array.from({ length: totalPools }, (_, idx) => idx).map(async (i) => {
+              const data = "0x41d1de97" + padHex32(i.toString(16));
+              const hex = await rpcRequest("eth_call", [{ to: fac, data }, "latest"]).catch(() => "0x");
+              const poolAddr = hex && hex.length >= 66 ? ("0x" + hex.slice(-40)) : "";
+              return poolAddr ? { poolAddr, factoryAddr: fac } : null;
+            })
+          );
+        })
+      );
+      const poolMap = new Map();
+      for (const arr of factoryPoolArrays) {
+        for (const item of arr) {
+          if (!item || !item.poolAddr || /^0x0{40}$/i.test(item.poolAddr)) continue;
+          const low = item.poolAddr.toLowerCase();
+          if (!poolMap.has(low)) poolMap.set(low, item);
+        }
+      }
+      if (activeNetKey === "himex") {
+        for (const p of KNOWN_HIMEX_POOL_FALLBACKS) {
+          const clean = String(p || "").trim();
+          const low = clean.toLowerCase();
+          if (/^0x[a-f0-9]{40}$/.test(low) && !/^0x0{40}$/.test(low) && !poolMap.has(low)) {
+            poolMap.set(low, { poolAddr: clean, factoryAddr: cfg.factory });
+          }
+        }
+      }
+
+      const net = NETWORKS[activeNetKey];
+      const scanned = (await Promise.all(
+        Array.from(poolMap.values()).map(async ({ poolAddr, factoryAddr }) => {
+          const [resHex, t0Hex, t1Hex, feeHex] = await Promise.all([
+            rpcRequest("eth_call", [{ to: poolAddr, data: "0x0902f1ac" }, "latest"]).catch(() => "0x"),
+            rpcRequest("eth_call", [{ to: poolAddr, data: "0x0dfe1681" }, "latest"]).catch(() => "0x"),
+            rpcRequest("eth_call", [{ to: poolAddr, data: "0xd21220a7" }, "latest"]).catch(() => "0x"),
+            rpcRequest("eth_call", [{ to: poolAddr, data: "0x72f5d98a" }, "latest"]).catch(() => "0x")
+          ]);
+          const token0 = t0Hex && t0Hex.length >= 66 ? ("0x" + t0Hex.slice(-40)) : "";
+          const token1 = t1Hex && t1Hex.length >= 66 ? ("0x" + t1Hex.slice(-40)) : "";
+          if (!token0 || !token1) return null;
+          const cleanRes = (resHex || "0x").replace(/^0x/, "");
+          const reserve0 = cleanRes.length >= 64 ? BigInt("0x" + cleanRes.slice(0, 64)) : 0n;
+          const reserve1 = cleanRes.length >= 128 ? BigInt("0x" + cleanRes.slice(64, 128)) : 0n;
+          const feeTierPpm = feeHex && feeHex !== "0x" ? (Number(BigInt(feeHex)) || 3000) : 3000;
+          const [meta0, meta1] = await Promise.all([resolvePoolTokenMeta(token0), resolvePoolTokenMeta(token1)]);
+          return {
+            networkKey: activeNetKey,
+            poolAddr,
+            factoryAddr,
+            token0,
+            token1,
+            symA: meta0.shortSym,
+            symB: meta1.shortSym,
+            feeTier: Number((feeTierPpm / 10000).toFixed(4)),
+            amountA: formatWeiToDecimal(reserve0, meta0.decimals, 2),
+            amountB: formatWeiToDecimal(reserve1, meta1.decimals, 2),
+            isFullRange: true,
+            txHash: poolAddr,
+            explorerUrl: `${net?.explorer || "https://explorerhimex.duckdns.org"}/address/${poolAddr}`,
+            isOnChain: true
+          };
+        })
+      )).filter(Boolean);
+
+      publicOnChainPoolsCache = { key: cacheKey, ts: Date.now(), pools: scanned };
+      renderOnChainPools();
+      return scanned;
+    } catch (e) {
+      console.warn("Public pools scan error:", e);
+      return [];
+    } finally {
+      publicPoolsScanPromise = null;
+    }
+  })();
+  return publicPoolsScanPromise;
+}
+
 function renderOnChainPools() {
   const net = NETWORKS[activeNetKey];
   const sub = document.getElementById("cpPoolsNetSubtitle");
@@ -3525,7 +3638,11 @@ function renderOnChainPools() {
   const listEl = document.getElementById("cpOnChainPoolsList");
   if (!listEl) return;
 
-  const netPools = getDeployedPools().filter(p => p.networkKey === activeNetKey);
+  const liveOnChain = (publicOnChainPoolsCache.pools || []).filter(p => p.networkKey === activeNetKey);
+  const localPools = getDeployedPools().filter(p => p.networkKey === activeNetKey);
+  const seen = new Set(liveOnChain.map(p => (p.poolAddr || "").toLowerCase()));
+  const netPools = [...liveOnChain, ...localPools.filter(p => !p.poolAddr || !seen.has(String(p.poolAddr).toLowerCase()))];
+
   if (netPools.length === 0) {
     listEl.className = "text-xs text-gray-400 text-center py-4 leading-relaxed";
     listEl.innerText = "No pools deployed on this network yet. No simulated liquidity is displayed—create the first trading pair to seed real reserves.";
@@ -3533,19 +3650,31 @@ function renderOnChainPools() {
   }
 
   listEl.className = "space-y-2.5";
-  listEl.innerHTML = netPools.map(p => `
+  listEl.innerHTML = netPools.map(p => {
+    const labelA = escapeHtml(p.symA || "TokenA");
+    const labelB = escapeHtml(p.symB || "TokenB");
+    const shortId = escapeHtml(p.poolAddr || p.txHash || "");
+    const actionBtns = p.token0 && p.token1 ? `
+      <div class="flex gap-1.5 mt-1.5">
+        <button type="button" onclick="selectLiquidityPosition('${escapeHtml(p.token0)}', '${escapeHtml(p.token1)}', ${Math.round((Number(p.feeTier) || 0.3) * 10000)}, 'add-liq', '${escapeHtml(p.poolAddr || "")}')" class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[10px] font-bold">+ Add</button>
+        <button type="button" onclick="selectLiquidityPosition('${escapeHtml(p.token0)}', '${escapeHtml(p.token1)}', ${Math.round((Number(p.feeTier) || 0.3) * 10000)}, 'remove-liq', '${escapeHtml(p.poolAddr || "")}')" class="px-2 py-0.5 rounded bg-red-600/20 text-red-300 text-[10px] font-bold">Withdraw</button>
+      </div>` : "";
+    return `
     <div class="p-3.5 rounded-xl bg-[#0d111a] border border-gray-800 flex items-center justify-between gap-2">
       <div>
-        <div class="text-sm font-extrabold text-white">${p.symA} / ${p.symB} <span class="ml-1 px-1.5 py-0.5 rounded bg-[#141b29] text-[10px] text-gray-300">${p.feeTier}%</span>${p.hookAddress ? ' <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-[10px] text-emerald-400">Hooked</span>' : ""}</div>
-        <div class="text-[11px] text-gray-400">${p.isFullRange ? "Full range" : `Range ${p.minPrice || "0"} – ${p.maxPrice || "∞"}`} • Deposit: ${p.amountA} ${p.symA} + ${p.amountB} ${p.symB}</div>
+        <div class="text-sm font-extrabold text-white">${labelA} / ${labelB} <span class="ml-1 px-1.5 py-0.5 rounded bg-[#141b29] text-[10px] text-gray-300">${p.feeTier}%</span>${p.hookAddress ? ' <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-[10px] text-emerald-400">Hooked</span>' : ""}${p.isOnChain ? ' <span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-[10px] text-cyan-300">Live RPC</span>' : ""}</div>
+        <div class="text-[11px] text-gray-400">${p.isFullRange ? "Full range" : `Range ${p.minPrice || "0"} – ${p.maxPrice || "∞"}`} • Reserves: ${escapeHtml(String(p.amountA))} ${labelA} + ${escapeHtml(String(p.amountB))} ${labelB}</div>
+        ${actionBtns}
       </div>
-      <a href="${p.explorerUrl || "#"}" target="_blank" rel="noopener" class="text-xs font-mono text-emerald-400 hover:underline shrink-0">${(p.txHash || "").slice(0, 8)}... &nearr;</a>
+      <a href="${escapeHtml(p.explorerUrl || "#")}" target="_blank" rel="noopener" class="text-xs font-mono text-emerald-400 hover:underline shrink-0">${shortId.slice(0, 8)}... &nearr;</a>
     </div>
-  `).join("");
+  `;
+  }).join("");
 }
 
 function refreshOnChainPools() {
   renderOnChainPools();
+  scanPublicOnChainPools(true).catch(() => {});
   renderCreatePoolUi();
 }
 
@@ -6075,6 +6204,89 @@ window.addEventListener("resize", () => {
   }
 });
 
+function applyUrlActionParams() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const page = (params.get("page") || "").trim();
+    const resolveSym = (val) => {
+      const clean = String(val || "").trim();
+      if (!clean) return "";
+      const bySym = TOKENS.find(t => t.symbol.toLowerCase() === clean.toLowerCase());
+      if (bySym) return bySym.symbol;
+      const byAddr = TOKENS.find(t => String(t.address || "").toLowerCase() === clean.toLowerCase());
+      return byAddr ? byAddr.symbol : clean;
+    };
+
+    if (page === "swap") {
+      const sIn = resolveSym(params.get("tokenIn"));
+      const sOut = resolveSym(params.get("tokenOut"));
+      const amt = params.get("amount");
+      const inEl = document.getElementById("swapInToken");
+      const outEl = document.getElementById("swapOutToken");
+      const amtEl = document.getElementById("swapAmountIn");
+      if (inEl && sIn && [...inEl.options].some(o => o.value === sIn)) inEl.value = sIn;
+      if (outEl && sOut && [...outEl.options].some(o => o.value === sOut)) outEl.value = sOut;
+      if (amtEl && amt && Number(amt) > 0) amtEl.value = amt;
+      openPage("swap");
+      recalcSwap();
+    } else if (page === "add-liq") {
+      const poolOverride = (params.get("pool") || "").trim();
+      if (poolOverride) selectedLiquidityPoolOverride = poolOverride;
+      const sA = resolveSym(params.get("tokenA"));
+      const sB = resolveSym(params.get("tokenB"));
+      const fee = params.get("fee");
+      const amtA = params.get("amountA");
+      const aEl = document.getElementById("addLiqTokenA");
+      const bEl = document.getElementById("addLiqTokenB");
+      const fEl = document.getElementById("addLiqFeeTier");
+      const amtEl = document.getElementById("addLiqAmtA");
+      if (aEl && sA && [...aEl.options].some(o => o.value === sA)) aEl.value = sA;
+      if (bEl && sB && [...bEl.options].some(o => o.value === sB)) bEl.value = sB;
+      if (fEl && fee && [...fEl.options].some(o => o.value === fee)) fEl.value = fee;
+      if (amtEl && amtA && Number(amtA) > 0) amtEl.value = amtA;
+      openPage("add-liq");
+    } else if (page === "remove-liq") {
+      const poolOverride = (params.get("pool") || "").trim();
+      if (poolOverride) selectedLiquidityPoolOverride = poolOverride;
+      const sA = resolveSym(params.get("tokenA"));
+      const sB = resolveSym(params.get("tokenB"));
+      const fee = params.get("fee");
+      const pct = params.get("pct");
+      const aEl = document.getElementById("remLiqTokenA");
+      const bEl = document.getElementById("remLiqTokenB");
+      const fEl = document.getElementById("remLiqFeeTier");
+      if (aEl && sA && [...aEl.options].some(o => o.value === sA)) aEl.value = sA;
+      if (bEl && sB && [...bEl.options].some(o => o.value === sB)) bEl.value = sB;
+      if (fEl && fee && [...fEl.options].some(o => o.value === fee)) fEl.value = fee;
+      openPage("remove-liq");
+      if (pct && Number(pct) > 0) setRemLiqPct(Math.min(100, Math.max(1, Math.round(Number(pct)))));
+    } else if (page === "create-pool") {
+      const sA = resolveSym(params.get("tokenA"));
+      const sB = resolveSym(params.get("tokenB"));
+      const fee = params.get("fee");
+      if (sA) cpState.tokenA = sA;
+      if (sB) cpState.tokenB = sB;
+      if (fee && Number(fee) > 0) cpState.feeTier = Number(fee);
+      openPage("create-pool");
+    } else if (page === "listing") {
+      const tokenAddr = (params.get("tokenAddress") || params.get("address") || "").trim();
+      const listInput = document.getElementById("listAddrInput");
+      if (listInput && /^0x[a-fA-F0-9]{40}$/.test(tokenAddr)) {
+        listInput.value = tokenAddr;
+        onListAddrInputChange();
+      }
+      openPage("listing");
+      if (/^0x[a-fA-F0-9]{40}$/.test(tokenAddr)) {
+        inspectListToken().catch(() => {});
+      }
+    } else if (page && document.getElementById("page-" + page)) {
+      openPage(page);
+    }
+  } catch (e) {
+    console.warn("applyUrlActionParams skipped:", e?.message);
+  }
+}
+
 window.addEventListener("load", async () => {
   await verifyLiveWalletSessionOnStartup();
   populateSwapTokenSelects();
@@ -6083,9 +6295,11 @@ window.addEventListener("load", async () => {
   applyEffectiveFeeUi();
   const hash = window.location.hash.replace("#", "");
   if (hash && document.getElementById("page-" + hash)) openPage(hash);
+  applyUrlActionParams();
   renderLivePriceCards();
   renderCreatePoolUi();
   renderOnChainPools();
+  scanPublicOnChainPools(false).catch(() => {});
   refreshBlock();
   recalcSwap();
   loadSwapOhlcChart(false);

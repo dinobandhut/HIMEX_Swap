@@ -172,6 +172,11 @@ class DexViewModel(
     val pools: StateFlow<List<LiquidityPool>> = repository.pools
     val transactions: StateFlow<List<TransactionRecord>> = repository.transactions
     val protocolStats: StateFlow<DexProtocolStats> = repository.protocolStats
+    val isSyncingWallet: StateFlow<Boolean> = repository.isSyncingWallet
+    val walletSyncError: StateFlow<String?> = repository.walletSyncError
+
+    private val _webDexUrl = MutableStateFlow("https://himexswap.onrender.com/dex.html?autoConnect=1")
+    val webDexUrl: StateFlow<String> = _webDexUrl.asStateFlow()
 
     // Admin Dashboard access is strictly gated by Official Owner Wallet connection
     val isOwnerConnected: StateFlow<Boolean> = repository.connectedWallet
@@ -625,6 +630,38 @@ class DexViewModel(
 
     fun getWalletDappUrl(walletType: String): String {
         return repository.buildWalletDappDeepLink(walletType)
+    }
+
+    fun openWebDexWithUrl(url: String) {
+        _webDexUrl.value = url
+        navigateTo(DexScreen.WEB_DEX_VIEW)
+    }
+
+    fun getSwapWalletUrl(walletType: String): String {
+        val st = _swapState.value ?: return repository.buildDexActionUrl("swap")
+        val amt = st.amountIn.toDoubleOrNull()
+        val actionUrl = repository.buildSwapActionUrl(st.tokenIn, st.tokenOut, amt)
+        return if (walletType.isBlank()) actionUrl else repository.buildWalletUrlDeepLink(actionUrl, walletType)
+    }
+
+    fun getAddLiquidityWalletUrl(pool: LiquidityPool, amountA: Double?, walletType: String): String {
+        val actionUrl = repository.buildAddLiquidityActionUrl(pool, amountA)
+        return if (walletType.isBlank()) actionUrl else repository.buildWalletUrlDeepLink(actionUrl, walletType)
+    }
+
+    fun getRemoveLiquidityWalletUrl(pool: LiquidityPool, percent: Double, walletType: String): String {
+        val actionUrl = repository.buildRemoveLiquidityActionUrl(pool, percent)
+        return if (walletType.isBlank()) actionUrl else repository.buildWalletUrlDeepLink(actionUrl, walletType)
+    }
+
+    fun getCreatePoolWalletUrl(tokenA: Token, tokenB: Token, feeTier: Double, walletType: String): String {
+        val actionUrl = repository.buildCreatePoolActionUrl(tokenA, tokenB, feeTier)
+        return if (walletType.isBlank()) actionUrl else repository.buildWalletUrlDeepLink(actionUrl, walletType)
+    }
+
+    fun getListingWalletUrl(contractAddress: String, walletType: String): String {
+        val actionUrl = repository.buildListingActionUrl(contractAddress)
+        return if (walletType.isBlank()) actionUrl else repository.buildWalletUrlDeepLink(actionUrl, walletType)
     }
 
     fun prepareRealCryptoTransfer(

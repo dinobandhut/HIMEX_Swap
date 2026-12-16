@@ -24,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 import com.example.data.model.BlockchainNetwork
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.DexScreen
@@ -39,9 +41,11 @@ fun CreateListingScreen(
     onInitialPriceChange: (String) -> Unit,
     onSubmitListing: () -> Unit,
     onConnectWallet: () -> Unit,
-    onViewExplorer: () -> Unit
+    onViewExplorer: () -> Unit,
+    onLaunchOnChainListing: (contractAddress: String, walletType: String) -> Unit = { _, _ -> }
 ) {
     val clipboardManager = LocalClipboardManager.current
+    val context = LocalContext.current
 
     Column(
         modifier = Modifier
@@ -346,8 +350,11 @@ fun CreateListingScreen(
                                 modifier = Modifier.weight(1f)
                             )
                             IconButton(
-                                onClick = { clipboardManager.setText(AnnotatedString(listingState.feeReceiverAddress)) },
-                                modifier = Modifier.size(24.dp)
+                                onClick = {
+                                    clipboardManager.setText(AnnotatedString(listingState.feeReceiverAddress))
+                                    Toast.makeText(context, "Fee receiver copied", Toast.LENGTH_SHORT).show()
+                                },
+                                modifier = Modifier.minimumInteractiveComponentSize()
                             ) {
                                 Icon(Icons.Default.ContentCopy, contentDescription = "Copy", tint = NeonCyan, modifier = Modifier.size(16.dp))
                             }
@@ -415,6 +422,66 @@ fun CreateListingScreen(
                             },
                             fontWeight = FontWeight.Bold
                         )
+                    }
+                }
+
+                // Direct Real On-Chain Listing Signature Buttons (MetaMask / Trust / Web DEX)
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = DarkBackground,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, NeonCyan.copy(alpha = 0.4f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("listing_onchain_launchers")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Sign Token Listing On-Chain",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = NeonCyan
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { onLaunchOnChainListing(listingState.contractAddress, "metamask") },
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("listing_launch_metamask")
+                            ) {
+                                Text("MetaMask", fontSize = 11.sp, color = BnbGold, fontWeight = FontWeight.Bold)
+                            }
+                            OutlinedButton(
+                                onClick = { onLaunchOnChainListing(listingState.contractAddress, "trust") },
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("listing_launch_trust")
+                            ) {
+                                Text("Trust", fontSize = 11.sp, color = NeonCyan, fontWeight = FontWeight.Bold)
+                            }
+                            OutlinedButton(
+                                onClick = { onLaunchOnChainListing(listingState.contractAddress, "") },
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("listing_launch_webdex")
+                            ) {
+                                Text("Web DEX", fontSize = 11.sp, color = CryptoGreen, fontWeight = FontWeight.Bold)
+                            }
+                        }
                     }
                 }
             }
