@@ -394,18 +394,20 @@ fun AdminDashboardScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text("HIMEX Swap Pool (Deployed)", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                             Text(
-                                text = stats.officialPoolAddress,
+                                text = stats.officialPoolAddress.ifBlank { "Auto-created on Add Liquidity" },
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Bold,
                                 color = NeonCyan,
                                 maxLines = 1
                             )
                         }
-                        IconButton(
-                            onClick = { clipboardManager.setText(AnnotatedString(stats.officialPoolAddress)) },
-                            modifier = Modifier.minimumInteractiveComponentSize()
-                        ) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy Pool Address", tint = NeonCyan, modifier = Modifier.size(18.dp))
+                        if (stats.officialPoolAddress.isNotBlank()) {
+                            IconButton(
+                                onClick = { clipboardManager.setText(AnnotatedString(stats.officialPoolAddress)) },
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            ) {
+                                Icon(Icons.Default.ContentCopy, contentDescription = "Copy Pool Address", tint = NeonCyan, modifier = Modifier.size(18.dp))
+                            }
                         }
                     }
 

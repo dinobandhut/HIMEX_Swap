@@ -33,25 +33,29 @@ class DexRepository(
                 .takeIf {
                     it.isNotBlank() &&
                         !it.equals("0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb", ignoreCase = true) &&
+                        !it.equals("0x4c63018CFaD35142a42A857Ee79eD9151ded019A", ignoreCase = true) &&
                         !it.equals("0xf3E14630FD3E2D710091518ebDca57173e054984", ignoreCase = true)
                 }
-                ?: "0x4c63018CFaD35142a42A857Ee79eD9151ded019A"
+                ?: "0xe27A51b2aA55B8B0b594e858AF15fD2eb651B69c"
         val TATASWAP_POOL_ADDRESS: String =
             com.example.BuildConfig.TATASWAP_POOL_ADDRESS
-                .takeIf { it.isNotBlank() && !it.equals("0xf0aefa9407a0181390653d99f4a7b9d489884028", ignoreCase = true) }
-                ?: "0x511351296219cdE1CF143eEc5f5800B0bA193BCE"
-        const val TATASWAP_ROUTER_ADDRESS: String = "0xc5b708fAF468eCFB7De380F4ae5DB112065FfB7a"
-        const val OFFICIAL_WHMX_ADDRESS: String = "0xE5af504d76F0633f1aad461007BD97C3DF234549"
-        const val OFFICIAL_LISTING_FEE_ADDRESS: String = "0x1745C4791C3cDe6a4573CDAb4f96DB0395fcB1Cf"
-        const val OFFICIAL_FEE_MANAGER_ADDRESS: String = "0x0c195247697eaD9F1a4c4F523c1806FEAde19101"
-        const val OFFICIAL_BRIDGE_VAULT_HIMEX: String = "0x4F17341560736050a036384c1D929026f44D5209"
-        const val OFFICIAL_HMX_TOKEN_ADDRESS: String = "0x3F6208Bf4649cD73FeC075c6e8d2DE0085f93A5e"
-        const val OFFICIAL_USDT_TOKEN_ADDRESS: String = "0xD12d504A354B19EF4ED51F1af7B3D4cba9B13438"
+                .takeIf {
+                    it.isNotBlank() &&
+                        !it.equals("0x0000000000000000000000000000000000000000", ignoreCase = true) &&
+                        !it.equals("0xf0aefa9407a0181390653d99f4a7b9d489884028", ignoreCase = true) &&
+                        !it.equals("0x511351296219cdE1CF143eEc5f5800B0bA193BCE", ignoreCase = true)
+                }
+                ?: ""
+        const val TATASWAP_ROUTER_ADDRESS: String = "0x3DE773d8D03930d865303586C4DC922bF35B7456"
+        const val OFFICIAL_WHMX_ADDRESS: String = "0xf3E14630FD3E2D710091518ebDca57173e054984"
+        const val OFFICIAL_LISTING_FEE_ADDRESS: String = "0x5CEAFf85a5Ec7dDEA76fF63470db6b45Cb475Bf9"
+        const val OFFICIAL_FEE_MANAGER_ADDRESS: String = "0x90b54dA138FF24acDB6BB2622174576FCe5054C1"
+        const val OFFICIAL_BRIDGE_VAULT_HIMEX: String = "0x1745C4791C3cDe6a4573CDAb4f96DB0395fcB1Cf"
+        const val OFFICIAL_HMX_TOKEN_ADDRESS: String = "0x511351296219cdE1CF143eEc5f5800B0bA193BCE"
+        const val OFFICIAL_USDT_TOKEN_ADDRESS: String = "0x4F17341560736050a036384c1D929026f44D5209"
         const val OFFICIAL_OWNER_WALLET: String = "0x3f48248FFE235a5205d1D781fB6c852c71fc1556"
-        val KNOWN_HIMEX_FACTORY_FALLBACKS: List<String> = listOf(
-            "0xf3E14630FD3E2D710091518ebDca57173e054984",
-            "0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb"
-        )
+        const val OFFICIAL_FEE_RECEIVER: String = "0xe51a6adc58e6dd37f43875414c15b02d10647738"
+        val KNOWN_HIMEX_FACTORY_FALLBACKS: List<String> = emptyList()
     }
 
     // Current Active Network
@@ -95,7 +99,7 @@ class DexRepository(
             activePoolsCount = 24,
             totalListingFeesCollectedUsdt = 625.0,
             totalProtocolFeesUsd = 19201.25,
-            officialFeeReceiverWallet = "0x3f48248FFE235a5205d1D781fB6c852c71fc1556",
+            officialFeeReceiverWallet = OFFICIAL_FEE_RECEIVER,
             officialFactoryAddress = TATASWAP_FACTORY_ADDRESS,
             officialPoolAddress = TATASWAP_POOL_ADDRESS,
             officialRouterAddress = TATASWAP_ROUTER_ADDRESS,
@@ -262,7 +266,7 @@ class DexRepository(
                             walletAddress = cleanAddr,
                             knownTokens = currentList,
                             extraFactoryAddresses = KNOWN_HIMEX_FACTORY_FALLBACKS,
-                            extraPoolAddresses = listOf(_protocolStats.value.officialPoolAddress)
+                            extraPoolAddresses = listOfNotNull(_protocolStats.value.officialPoolAddress.takeIf { it.isNotBlank() })
                         )
                     }
 
@@ -288,7 +292,8 @@ class DexRepository(
                             val tvl = (pos.reserveA * tokA.priceUsd) + (pos.reserveB * tokB.priceUsd)
                             val existingIdx = mutable.indexOfFirst { p ->
                                 p.id.equals(pos.poolAddress, ignoreCase = true) ||
-                                    (matchesExactAddressPair(p, tokA.address, tokB.address) &&
+                                    (!p.id.startsWith("0x", ignoreCase = true) &&
+                                        matchesExactAddressPair(p, tokA.address, tokB.address) &&
                                         kotlin.math.abs(p.feeTierPercent - pos.feeTierPercent) < 0.01)
                             }
                             if (existingIdx >= 0) {
@@ -315,7 +320,8 @@ class DexRepository(
                                         userLpBalance = pos.userLpBalance,
                                         userSharePercent = pos.userSharePercent,
                                         networkId = "himex",
-                                        isUserDeployed = true
+                                        isUserDeployed = true,
+                                        supportsWithdraw = pos.supportsWithdraw
                                     )
                                 )
                             }
@@ -364,7 +370,8 @@ class DexRepository(
             userLpBalance = pos.userLpBalance,
             userSharePercent = pos.userSharePercent,
             networkId = networkId,
-            isUserDeployed = true
+            isUserDeployed = true,
+            supportsWithdraw = pos.supportsWithdraw
         )
     }
 
@@ -610,7 +617,7 @@ class DexRepository(
 
     /**
      * PERMISSIONLESS TOKEN LISTING WITH ON-CHAIN 5 USDT FEE COLLECTION
-     * Regular users pay 5 USDT to DEX Owner Wallet: 0x3f48248FFE235a5205d1D781fB6c852c71fc1556
+     * Regular users pay 5 USDT to Official Fee Receiver Wallet: 0xe51a6adc58e6dd37f43875414c15b02d10647738
      * App Owner pays ZERO (0.00 USDT) fee for any token listing.
      */
     fun listNewTokenPermissionless(
@@ -653,7 +660,7 @@ class DexRepository(
                 "Permissionless Listing: $symbol ($name)"
             },
             description = if (isOwner) {
-                "0.00 USDT fee — Listed by App Owner ($receiver) with zero fee."
+                "0.00 USDT fee — Listed by App Owner ($OFFICIAL_OWNER_WALLET) with zero fee."
             } else {
                 "Listing Fee of $feeAmount USDT paid directly to official receiver: $receiver"
             },

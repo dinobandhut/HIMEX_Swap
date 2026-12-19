@@ -3,7 +3,7 @@
 Official Web3 Frontend for **HIMEX Swap DEX** — a permissionless AMM & cross-chain bridge decentralized exchange on **HIMEX Smart Chain (Chain ID 810161)** and major EVM networks.
 
 - **GitHub Repository:** `https://github.com/dinobandhut/Tataswap-web.git`
-- **Official DEX Fee Receiver Wallet:** `0x3f48248FFE235a5205d1D781fB6c852c71fc1556`
+- **Official DEX Fee Receiver Wallet:** `0xe51a6adc58e6dd37f43875414c15b02d10647738`
 - **Permissionless Listing Fee:** `5.00 USDT`
 
 ---

@@ -178,6 +178,8 @@ class Web3RpcClient {
 
                 val feeHex = ethCallRaw(rpcUrl, poolAddr, "0x72f5d98a")?.removePrefix("0x").orEmpty()
                 val feePpm = if (feeHex.isNotEmpty()) BigInteger(feeHex, 16).toInt().coerceAtLeast(1) else 3000
+                val lpSymbol = callStringMethod(rpcUrl, poolAddr, "0x95d89b41")?.trim().orEmpty()
+                val supportsWithdraw = lpSymbol.isNotEmpty()
 
                 val tokenA = resolveTokenMetaForPool(rpcUrl, token0Addr, whmxAddress, knownByAddr, hmxToken)
                 val tokenB = resolveTokenMetaForPool(rpcUrl, token1Addr, whmxAddress, knownByAddr, hmxToken)
@@ -200,7 +202,8 @@ class Web3RpcClient {
                         reserveA = reserveA,
                         reserveB = reserveB,
                         userLpBalance = userLpBalance,
-                        userSharePercent = userSharePercent
+                        userSharePercent = userSharePercent,
+                        supportsWithdraw = supportsWithdraw
                     )
                 )
             }
@@ -898,5 +901,6 @@ data class OnChainPoolPosition(
     val reserveA: Double,
     val reserveB: Double,
     val userLpBalance: Double,
-    val userSharePercent: Double
+    val userSharePercent: Double,
+    val supportsWithdraw: Boolean = true
 )

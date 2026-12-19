@@ -45,14 +45,14 @@ class ExampleUnitTest {
     fun `verify default network and official fee receiver configuration`() {
         val repo = DexRepository()
         assertEquals("himex", repo.currentNetwork.value.id)
-        assertEquals("0x3f48248FFE235a5205d1D781fB6c852c71fc1556", repo.protocolStats.value.officialFeeReceiverWallet)
-        assertEquals("0x4c63018CFaD35142a42A857Ee79eD9151ded019A", repo.protocolStats.value.officialFactoryAddress)
-        assertEquals("0x511351296219cdE1CF143eEc5f5800B0bA193BCE", repo.protocolStats.value.officialPoolAddress)
-        assertEquals("0xc5b708fAF468eCFB7De380F4ae5DB112065FfB7a", repo.protocolStats.value.officialRouterAddress)
-        assertEquals("0x4F17341560736050a036384c1D929026f44D5209", repo.protocolStats.value.officialBridgeVaultAddress)
+        assertEquals("0xe51a6adc58e6dd37f43875414c15b02d10647738", repo.protocolStats.value.officialFeeReceiverWallet)
+        assertEquals("0xe27A51b2aA55B8B0b594e858AF15fD2eb651B69c", repo.protocolStats.value.officialFactoryAddress)
+        assertEquals("", repo.protocolStats.value.officialPoolAddress)
+        assertEquals("0x3DE773d8D03930d865303586C4DC922bF35B7456", repo.protocolStats.value.officialRouterAddress)
+        assertEquals("0x1745C4791C3cDe6a4573CDAb4f96DB0395fcB1Cf", repo.protocolStats.value.officialBridgeVaultAddress)
         assertEquals(5.0, repo.protocolStats.value.officialListingFeeUsdt, 0.001)
-        assertEquals("0x3F6208Bf4649cD73FeC075c6e8d2DE0085f93A5e", repo.tokens.value.first { it.symbol == "HMX" }.address)
-        assertEquals("0xD12d504A354B19EF4ED51F1af7B3D4cba9B13438", repo.tokens.value.first { it.symbol == "USDT" }.address)
+        assertEquals("0x511351296219cdE1CF143eEc5f5800B0bA193BCE", repo.tokens.value.first { it.symbol == "HMX" }.address)
+        assertEquals("0x4F17341560736050a036384c1D929026f44D5209", repo.tokens.value.first { it.symbol == "USDT" }.address)
     }
 
     @Test
@@ -211,7 +211,7 @@ class ExampleUnitTest {
         val himexToken = com.example.data.model.SupportedBridgeTokensByChain["himex"]!!.first { it.symbol == "WHMX" }
 
         assertEquals(6, com.example.data.model.SupportedBridgeTokensByChain["eth_mainnet"]!!.first { it.symbol == "USDT" }.decimals)
-        assertEquals("0xE5af504d76F0633f1aad461007BD97C3DF234549", himexToken.contractAddress)
+        assertEquals("0xf3E14630FD3E2D710091518ebDca57173e054984", himexToken.contractAddress)
 
         // Regular user -> 0.10% bridge fee
         repo.connectWallet("0x2222222222222222222222222222222222222222")
@@ -343,12 +343,8 @@ class ExampleUnitTest {
 
     @Test
     fun `verify multi-factory fallbacks include current and legacy factories and wallet connect resets LP`() {
-        assertEquals("0x4c63018CFaD35142a42A857Ee79eD9151ded019A", DexRepository.TATASWAP_FACTORY_ADDRESS)
-        assertTrue(
-            DexRepository.KNOWN_HIMEX_FACTORY_FALLBACKS.any {
-                it.equals("0xf3E14630FD3E2D710091518ebDca57173e054984", ignoreCase = true)
-            }
-        )
+        assertEquals("0xe27A51b2aA55B8B0b594e858AF15fD2eb651B69c", DexRepository.TATASWAP_FACTORY_ADDRESS)
+        assertTrue(DexRepository.KNOWN_HIMEX_FACTORY_FALLBACKS.isEmpty())
 
         val repo = DexRepository()
         val addRes = repo.addLiquidity("HMX-USDT", 10.0, 14.5)

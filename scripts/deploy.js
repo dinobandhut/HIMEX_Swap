@@ -4,8 +4,8 @@ async function main() {
   console.log("=== HIMEX Swap Protocol Deployment ===");
 
   // Official DEX Fee Receiver Wallet as configured:
-  const OFFICIAL_FEE_RECEIVER = "0x3f48248FFE235a5205d1D781fB6c852c71fc1556";
-  console.log(`DEX Owner & Fee Receiver: ${OFFICIAL_FEE_RECEIVER}`);
+  const OFFICIAL_FEE_RECEIVER = "0xe51a6adc58e6dd37f43875414c15b02d10647738";
+  console.log(`DEX Fee Receiver: ${OFFICIAL_FEE_RECEIVER}`);
 
   const network = await hre.ethers.provider.getNetwork();
   const chainId = Number(network.chainId);

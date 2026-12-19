@@ -18,38 +18,38 @@ const PORT = process.env.PORT || 8080;
 
 // Official DEX Constants
 const OFFICIAL_FEE_RECEIVER = (
-  process.env.OFFICIAL_FEE_RECEIVER || '0x3f48248FFE235a5205d1D781fB6c852c71fc1556'
+  process.env.OFFICIAL_FEE_RECEIVER || '0xe51a6adc58e6dd37f43875414c15b02d10647738'
 ).toLowerCase();
 const OFFICIAL_OWNER_WALLET = (
-  process.env.OFFICIAL_OWNER_WALLET || OFFICIAL_FEE_RECEIVER
+  process.env.OFFICIAL_OWNER_WALLET || '0x3f48248FFE235a5205d1D781fB6c852c71fc1556'
 ).toLowerCase();
 const LISTING_FEE_USDT = parseFloat(process.env.LISTING_FEE_USDT || '5.0');
 const TATASWAP_FACTORY_ADDRESS = (
-  process.env.HIMEXSWAP_FACTORY_ADDRESS || process.env.TATASWAP_FACTORY_ADDRESS || '0x4c63018CFaD35142a42A857Ee79eD9151ded019A'
+  process.env.HIMEXSWAP_FACTORY_ADDRESS || process.env.TATASWAP_FACTORY_ADDRESS || '0xe27A51b2aA55B8B0b594e858AF15fD2eb651B69c'
 ).trim();
 const TATASWAP_POOL_ADDRESS = (
-  process.env.HIMEXSWAP_POOL_ADDRESS || process.env.TATASWAP_POOL_ADDRESS || '0x511351296219cdE1CF143eEc5f5800B0bA193BCE'
+  process.env.HIMEXSWAP_POOL_ADDRESS || process.env.TATASWAP_POOL_ADDRESS || ''
 ).trim();
 const TATASWAP_ROUTER_ADDRESS = (
-  process.env.HIMEXSWAP_ROUTER_ADDRESS || process.env.TATASWAP_ROUTER_ADDRESS || '0xc5b708fAF468eCFB7De380F4ae5DB112065FfB7a'
+  process.env.HIMEXSWAP_ROUTER_ADDRESS || process.env.TATASWAP_ROUTER_ADDRESS || '0x3DE773d8D03930d865303586C4DC922bF35B7456'
 ).trim();
 const WHMX_ADDRESS = (
-  process.env.WHMX_ADDRESS || process.env.WTATA_ADDRESS || '0xE5af504d76F0633f1aad461007BD97C3DF234549'
+  process.env.WHMX_ADDRESS || process.env.WTATA_ADDRESS || '0xf3E14630FD3E2D710091518ebDca57173e054984'
 ).trim();
 const OFFICIAL_BRIDGE_VAULT_HIMEX = (
-  process.env.BRIDGE_VAULT_HIMEX || process.env.BRIDGE_VAULT_TATASERVICE || '0x4F17341560736050a036384c1D929026f44D5209'
+  process.env.BRIDGE_VAULT_HIMEX || process.env.BRIDGE_VAULT_TATASERVICE || '0x1745C4791C3cDe6a4573CDAb4f96DB0395fcB1Cf'
 ).trim();
 const OFFICIAL_HMX_TOKEN_ADDRESS = (
-  process.env.HMX_TOKEN_ADDRESS || process.env.TATASWAP_TOKEN_ADDRESS || '0x3F6208Bf4649cD73FeC075c6e8d2DE0085f93A5e'
+  process.env.HMX_TOKEN_ADDRESS || process.env.TATASWAP_TOKEN_ADDRESS || '0x511351296219cdE1CF143eEc5f5800B0bA193BCE'
 ).trim();
 const OFFICIAL_USDT_TOKEN_ADDRESS = (
-  process.env.USDT_ADDRESS || '0xD12d504A354B19EF4ED51F1af7B3D4cba9B13438'
+  process.env.USDT_ADDRESS || '0x4F17341560736050a036384c1D929026f44D5209'
 ).trim();
 const OFFICIAL_LISTING_FEE_ADDRESS = (
-  process.env.HIMEXSWAP_LISTING_FEE_ADDRESS || process.env.TATASWAP_LISTING_FEE_ADDRESS || '0x1745C4791C3cDe6a4573CDAb4f96DB0395fcB1Cf'
+  process.env.HIMEXSWAP_LISTING_FEE_ADDRESS || process.env.TATASWAP_LISTING_FEE_ADDRESS || '0x5CEAFf85a5Ec7dDEA76fF63470db6b45Cb475Bf9'
 ).trim();
 const OFFICIAL_FEE_MANAGER_ADDRESS = (
-  process.env.HIMEXSWAP_FEE_MANAGER_ADDRESS || '0x0c195247697eaD9F1a4c4F523c1806FEAde19101'
+  process.env.HIMEXSWAP_FEE_MANAGER_ADDRESS || '0x90b54dA138FF24acDB6BB2622174576FCe5054C1'
 ).trim();
 
 function isOwnerWallet(addr) {
@@ -1525,13 +1525,15 @@ async function initDatabase() {
     [oldUsdt, oldTata]
   ).catch(() => {});
 
-  // Ensure the official HIMEX Smart Chain HMX/USDT pool is registered
-  await pool.query(
-    `INSERT INTO liquidity_pools (id, token0_address, token1_address, fee_tier, pool_address, reserve0, reserve1, tvl_usd, volume_24h)
-     VALUES ('HMX-USDT', $1, $2, 3000, $3, 100000, 145000, 290000, 485000)
-     ON CONFLICT (id) DO NOTHING`,
-    [OFFICIAL_USDT_TOKEN_ADDRESS, OFFICIAL_HMX_TOKEN_ADDRESS, TATASWAP_POOL_ADDRESS]
-  ).catch(() => {});
+  // Register the official HIMEX Smart Chain HMX/USDT pool only when configured
+  if (TATASWAP_POOL_ADDRESS) {
+    await pool.query(
+      `INSERT INTO liquidity_pools (id, token0_address, token1_address, fee_tier, pool_address, reserve0, reserve1, tvl_usd, volume_24h)
+       VALUES ('HMX-USDT', $1, $2, 3000, $3, 100000, 145000, 290000, 485000)
+       ON CONFLICT (id) DO NOTHING`,
+      [OFFICIAL_USDT_TOKEN_ADDRESS, OFFICIAL_HMX_TOKEN_ADDRESS, TATASWAP_POOL_ADDRESS]
+    ).catch(() => {});
+  }
   console.log('[DB] Core verified tokens synced.');
 }
 

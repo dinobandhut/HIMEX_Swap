@@ -84,7 +84,7 @@ contract HimexSwapListingFee {
     ) {
         require(_initialFeeReceiver != address(0), "HimexSwap: invalid fee receiver");
         owner = msg.sender;
-        // Default official fee receiver: 0x3f48248FFE235a5205d1D781fB6c852c71fc1556
+        // Default official fee receiver: 0xe51a6adc58e6dd37f43875414c15b02d10647738
         feeReceiver = _initialFeeReceiver;
         paymentToken = _paymentToken;
         listingFeeAmount = _initialFeeAmount; // 5 USDT

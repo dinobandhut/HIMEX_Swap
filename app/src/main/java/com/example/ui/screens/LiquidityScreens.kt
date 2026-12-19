@@ -386,7 +386,25 @@ fun RemoveLiquidityScreen(
             }
         }
 
-        if (pool.userSharePercent <= 0.0) {
+        val isLegacyLocked = !pool.supportsWithdraw && pool.userLpBalance > 0.0
+
+        if (isLegacyLocked) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = WarningAmber.copy(alpha = 0.12f),
+                border = androidx.compose.foundation.BorderStroke(1.dp, WarningAmber.copy(alpha = 0.45f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("remove_liquidity_legacy_warning")
+            ) {
+                Text(
+                    text = "Legacy Pool Locked: Pool ${pool.id.take(10)}... uses old immutable HimexSwapPool bytecode without LP transfer/burnLiquidity, so LP cannot be withdrawn on-chain. Your updated Factory (0x4c63...019A) & Router support 100% Withdraw Liquidity on any new pool.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = WarningAmber,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
+        } else if (pool.userSharePercent <= 0.0) {
             Text(
                 text = "You currently have 0% LP share in this pool. Supply liquidity first to withdraw.",
                 style = MaterialTheme.typography.bodySmall,
@@ -396,11 +414,11 @@ fun RemoveLiquidityScreen(
 
         Button(
             onClick = { onRemoveLiquidity(pool.id, selectedPercent) },
-            enabled = pool.userSharePercent > 0.0,
+            enabled = pool.userSharePercent > 0.0 && !isLegacyLocked,
             colors = ButtonDefaults.buttonColors(
                 containerColor = CryptoRed,
                 disabledContainerColor = DarkSurfaceElevated,
-                disabledContentColor = TextSecondary
+                disabledContentColor = if (isLegacyLocked) WarningAmber else TextSecondary
             ),
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier
@@ -409,7 +427,11 @@ fun RemoveLiquidityScreen(
                 .testTag("remove_liquidity_confirm_button")
         ) {
             Text(
-                text = if (pool.userSharePercent > 0.0) "Confirm Removal" else "No LP Share to Remove",
+                text = when {
+                    isLegacyLocked -> "Legacy Pool Locked (Withdraw Unsupported)"
+                    pool.userSharePercent > 0.0 -> "Confirm Removal"
+                    else -> "No LP Share to Remove"
+                },
                 fontWeight = FontWeight.Bold
             )
         }
@@ -495,10 +517,10 @@ private fun UserAddedLiquidityPoolSelector(
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                         Text(
-                            text = "${p.tokenA.symbol} / ${p.tokenB.symbol} (${p.feeTierPercent}%)",
+                            text = "${p.tokenA.symbol} / ${p.tokenB.symbol} (${p.feeTierPercent}%)${if (!p.supportsWithdraw) " • Legacy Locked" else ""}",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = if (isSelected) NeonCyan else TextPrimary
+                            color = if (isSelected) NeonCyan else if (!p.supportsWithdraw) WarningAmber else TextPrimary
                         )
                         Text(
                             text = "${"%.2f".format(addedA)} ${p.tokenA.symbol} + ${"%.2f".format(addedB)} ${p.tokenB.symbol}",

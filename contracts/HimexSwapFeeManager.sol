@@ -24,7 +24,7 @@ contract HimexSwapFeeManager {
     constructor(address _initialTreasury) {
         require(_initialTreasury != address(0), "HimexSwap: invalid treasury");
         owner = msg.sender;
-        // Default official treasury / fee receiver: 0x3f48248FFE235a5205d1D781fB6c852c71fc1556
+        // Default official treasury / fee receiver: 0xe51a6adc58e6dd37f43875414c15b02d10647738
         protocolFeeTreasury = _initialTreasury;
         defaultSwapFee = 2500; // 0.25%
         protocolFeeShare = 2000; // 20% of fee to treasury (0.05% net)

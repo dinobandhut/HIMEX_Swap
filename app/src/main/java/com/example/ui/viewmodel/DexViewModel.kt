@@ -77,7 +77,7 @@ data class ListingUiState(
     val initialPriceUsd: String = "1.00",
     val requiredFeeUsdt: Double = 5.0,
     val isOwnerWallet: Boolean = false,
-    val feeReceiverAddress: String = "0x3f48248FFE235a5205d1D781fB6c852c71fc1556",
+    val feeReceiverAddress: String = "0xe51a6adc58e6dd37f43875414c15b02d10647738",
     val isSubmitting: Boolean = false,
     val listingSuccessTx: TransactionRecord? = null,
     val errorMessage: String? = null
@@ -489,7 +489,7 @@ class DexViewModel(
                     if (wasOwner) {
                         "Owner listed ${info.symbol} with 0.00 USDT fee!"
                     } else {
-                        "Token ${info.symbol} successfully listed! Fee sent to 0x3f48...1556"
+                        "Token ${info.symbol} successfully listed! Fee sent to 0xe51a...7738"
                     }
                 )
             }.onFailure { err ->

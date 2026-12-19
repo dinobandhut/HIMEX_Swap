@@ -2,7 +2,7 @@ const hre = require("hardhat");
 
 async function main() {
   console.log("=== HIMEX Swap Cross-Chain Bridge Vault Deployment ===");
-  const OFFICIAL_FEE_RECEIVER = "0x3f48248FFE235a5205d1D781fB6c852c71fc1556";
+  const OFFICIAL_FEE_RECEIVER = "0xe51a6adc58e6dd37f43875414c15b02d10647738";
   const relayer = process.env.BRIDGE_RELAYER_ADDRESS || OFFICIAL_FEE_RECEIVER;
   const bridgeFeeBps = Number(process.env.BRIDGE_FEE_BPS || "10"); // 0.10%
 

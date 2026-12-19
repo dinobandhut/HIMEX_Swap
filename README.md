@@ -8,8 +8,10 @@ HIMEX Swap is a production-oriented, permissionless decentralized cryptocurrency
 
 - **Project Name:** HIMEX Swap
 - **Default Network:** HIMEX Smart Chain (`810161` • `HMX` • `https://rpchimex.duckdns.org/rpc`)
-- **Official DEX Owner & Fee Receiver Wallet:**  
+- **Official DEX Owner Wallet:**  
   `0x3f48248FFE235a5205d1D781fB6c852c71fc1556`
+- **Official DEX Fee Receiver Wallet:**  
+  `0xe51a6adc58e6dd37f43875414c15b02d10647738`
 - **Official Token Listing Fee:** **5.00 USDT**
 
 ---
@@ -18,7 +20,7 @@ HIMEX Swap is a production-oriented, permissionless decentralized cryptocurrency
 
 ### 1. Permissionless Token Listing with Automated Fee Collection
 - **100% Permissionless:** Any wallet user can list their own ERC-20 or BEP-20 token without admin approval.
-- **On-Chain Automated Fee:** When a user registers a listing, the `HimexSwapListingFee.sol` contract automatically transfers 5 USDT directly to the DEX Owner's official wallet (`0x3f48248FFE235a5205d1D781fB6c852c71fc1556`).
+- **On-Chain Automated Fee:** When a user registers a listing, the `HimexSwapListingFee.sol` contract automatically transfers 5 USDT directly to the official fee receiver wallet (`0xe51a6adc58e6dd37f43875414c15b02d10647738`).
 - **RPC Contract Verification:** Inspects token bytecode, name, symbol, decimals, and total supply via live JSON-RPC calls.
 - **Safety Labels:** Clearly tags verified tokens vs community unverified tokens to protect traders from malicious contracts.
 
@@ -36,7 +38,7 @@ HIMEX Swap is a production-oriented, permissionless decentralized cryptocurrency
 2. **Swap:** Token selector, live rate quotes, slippage tolerance, gas estimation, on-chain execution.
 3. **Explore Tokens:** Searchable token registry with filters (Verified, Community, Top Gainers).
 4. **Token Details:** Price chart canvas, contract address copy, HIMEX Explorer link, liquidity metrics.
-5. **Create Token Listing:** Permissionless listing wizard with automated 5 USDT fee to `0x3f48248FFE235a5205d1D781fB6c852c71fc1556`.
+5. **Create Token Listing:** Permissionless listing wizard with automated 5 USDT fee to `0xe51a6adc58e6dd37f43875414c15b02d10647738`.
 6. **Create Liquidity Pool:** Custom token pair creator with fee tier selection.
 7. **Add Liquidity:** Auto-balanced deposit calculation and LP minting.
 8. **Remove Liquidity:** Percentage slider (25% to 100%) and token withdrawal preview.
@@ -61,7 +63,7 @@ HIMEX Swap is a production-oriented, permissionless decentralized cryptocurrency
 - `HimexSwapPool.sol`: Core AMM pool with constant product math, `mint`, `burn`, and `swap`.
 - `HimexSwapRouter.sol`: Multi-hop swap execution, native `HMX` wrapping/unwrapping via `WHMX`, deadline enforcement, slippage validation, and liquidity addition.
 - `HimexSwapBridgeVault.sol`: Cross-chain Lock & Release vault for native coins and ERC-20 tokens.
-- `HimexSwapListingFee.sol`: Collects 5 USDT listing fee and routes it to `0x3f48248FFE235a5205d1D781fB6c852c71fc1556`. Includes reentrancy protection, emergency pause, and event logging (`TokenListed`).
+- `HimexSwapListingFee.sol`: Collects 5 USDT listing fee and routes it to `0xe51a6adc58e6dd37f43875414c15b02d10647738`. Includes reentrancy protection, emergency pause, and event logging (`TokenListed`).
 - `HimexSwapFeeManager.sol`: Configures fee distribution between LPs and protocol treasury.
 
 ---

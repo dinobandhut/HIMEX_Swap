@@ -58,25 +58,21 @@ const RPC_FALLBACKS = {
   core_mainnet: ["https://rpc.coredao.org", "https://rpc-core.icecreamswap.com"]
 };
 
-const OFFICIAL_FEE_RECEIVER = "0x3f48248FFE235a5205d1D781fB6c852c71fc1556";
+const OFFICIAL_FEE_RECEIVER = "0xe51a6adc58e6dd37f43875414c15b02d10647738";
 const OFFICIAL_OWNER_WALLET = "0x3f48248FFE235a5205d1D781fB6c852c71fc1556";
-const OFFICIAL_FACTORY_ADDRESS = "0x4c63018CFaD35142a42A857Ee79eD9151ded019A";
-const OFFICIAL_POOL_ADDRESS = "0x511351296219cdE1CF143eEc5f5800B0bA193BCE";
-const OFFICIAL_ROUTER_ADDRESS = "0xc5b708fAF468eCFB7De380F4ae5DB112065FfB7a";
-const OFFICIAL_WHMX_ADDRESS = "0xE5af504d76F0633f1aad461007BD97C3DF234549";
-const OFFICIAL_LISTING_FEE_ADDRESS = "0x1745C4791C3cDe6a4573CDAb4f96DB0395fcB1Cf";
-const OFFICIAL_FEE_MANAGER_ADDRESS = "0x0c195247697eaD9F1a4c4F523c1806FEAde19101";
-const OFFICIAL_BRIDGE_VAULT_HIMEX = "0x4F17341560736050a036384c1D929026f44D5209";
-const OFFICIAL_HMX_TOKEN_ADDRESS = "0x3F6208Bf4649cD73FeC075c6e8d2DE0085f93A5e";
-const OFFICIAL_USDT_TOKEN_ADDRESS = "0xD12d504A354B19EF4ED51F1af7B3D4cba9B13438";
+const OFFICIAL_FACTORY_ADDRESS = "0xe27A51b2aA55B8B0b594e858AF15fD2eb651B69c";
+const OFFICIAL_POOL_ADDRESS = "";
+const OFFICIAL_ROUTER_ADDRESS = "0x3DE773d8D03930d865303586C4DC922bF35B7456";
+const OFFICIAL_WHMX_ADDRESS = "0xf3E14630FD3E2D710091518ebDca57173e054984";
+const OFFICIAL_LISTING_FEE_ADDRESS = "0x5CEAFf85a5Ec7dDEA76fF63470db6b45Cb475Bf9";
+const OFFICIAL_FEE_MANAGER_ADDRESS = "0x90b54dA138FF24acDB6BB2622174576FCe5054C1";
+const OFFICIAL_BRIDGE_VAULT_HIMEX = "0x1745C4791C3cDe6a4573CDAb4f96DB0395fcB1Cf";
+const OFFICIAL_HMX_TOKEN_ADDRESS = "0x511351296219cdE1CF143eEc5f5800B0bA193BCE";
+const OFFICIAL_USDT_TOKEN_ADDRESS = "0x4F17341560736050a036384c1D929026f44D5209";
 const KNOWN_HIMEX_FACTORY_FALLBACKS = [
-  OFFICIAL_FACTORY_ADDRESS,
-  "0xf3E14630FD3E2D710091518ebDca57173e054984",
-  "0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb"
+  OFFICIAL_FACTORY_ADDRESS
 ];
-const KNOWN_HIMEX_POOL_FALLBACKS = [
-  OFFICIAL_POOL_ADDRESS
-];
+const KNOWN_HIMEX_POOL_FALLBACKS = OFFICIAL_POOL_ADDRESS ? [OFFICIAL_POOL_ADDRESS] : [];
 const PRICES = { NATIVE_HMX: 1.45, WHMX: 1.45, HMX: 1.45, ETH: 3210.0, BNB: 624.5, POL: 0.55, CORE: 1.25, USDT: 1.0, CAKE: 2.45, BTCB: 91450.0 };
 const CHANGES_24H = { NATIVE_HMX: 4.2, WHMX: 4.2, HMX: 4.2, ETH: 0.0, BNB: 0.0, POL: 0.0, CORE: 0.0, USDT: 0.0, CAKE: 0.0, BTCB: 0.0 };
 
@@ -105,6 +101,13 @@ function getTokenDisplayLabel(sym) {
 function getTokenShortSymbol(sym) {
   if (sym === "NATIVE_HMX") return "HMX";
   return sym;
+}
+
+function getPairTokenShortSymbol(sym, counterpartSym) {
+  if (sym === "NATIVE_HMX") {
+    return counterpartSym === "HMX" ? "WHMX" : "HMX";
+  }
+  return getTokenShortSymbol(sym);
 }
 
 function syncWhmxTokenAddress(addr) {
@@ -202,10 +205,25 @@ let wcProjectIdCache = _storedWcId.length >= 16 ? _storedWcId : DEFAULT_WC_PROJE
 if (_storedWcId !== wcProjectIdCache) {
   try { localStorage.setItem("tataswap_wc_project_id", wcProjectIdCache); } catch {}
 }
+const HIMEX_DEPLOY_VERSION = "2026-12-19-restart-v3";
+if (localStorage.getItem("himex_deploy_version") !== HIMEX_DEPLOY_VERSION) {
+  try {
+    localStorage.setItem("tataswap_factory_addr", OFFICIAL_FACTORY_ADDRESS);
+    localStorage.setItem("tataswap_pool_addr", OFFICIAL_POOL_ADDRESS);
+    localStorage.setItem("tataswap_router_addr", OFFICIAL_ROUTER_ADDRESS);
+    localStorage.setItem("tataswap_whmx_addr", OFFICIAL_WHMX_ADDRESS);
+    localStorage.setItem("tataswap_wtata_addr", OFFICIAL_WHMX_ADDRESS);
+    localStorage.setItem("tataswap_listing_addr", OFFICIAL_LISTING_FEE_ADDRESS);
+    localStorage.setItem("tataswap_feemanager_addr", OFFICIAL_FEE_MANAGER_ADDRESS);
+    localStorage.setItem("tataswap_bridge_vault_addr", OFFICIAL_BRIDGE_VAULT_HIMEX);
+    localStorage.setItem("himex_deploy_version", HIMEX_DEPLOY_VERSION);
+  } catch {}
+}
 const _rawStoredFactory = (localStorage.getItem("tataswap_factory_addr") || "").trim();
 const _isStaleFactory =
   _rawStoredFactory.toLowerCase() === "0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb" ||
-  _rawStoredFactory.toLowerCase() === "0xf3e14630fd3e2d710091518ebdca57173e054984";
+  _rawStoredFactory.toLowerCase() === "0x4c63018cfad35142a42a857ee79ed9151ded019a" ||
+  _rawStoredFactory.toLowerCase() === OFFICIAL_WHMX_ADDRESS.toLowerCase();
 let factoryAddressCache = (!_rawStoredFactory || _isStaleFactory) ? OFFICIAL_FACTORY_ADDRESS : _rawStoredFactory;
 if (_isStaleFactory || !_rawStoredFactory) {
   try { localStorage.setItem("tataswap_factory_addr", factoryAddressCache); } catch {}
@@ -213,9 +231,10 @@ if (_isStaleFactory || !_rawStoredFactory) {
 const _rawStoredPool = (localStorage.getItem("tataswap_pool_addr") || "").trim();
 const _isLegacyPool =
   _rawStoredPool.toLowerCase() === "0xc1b48aa32ba8e5fe1754aafc871475dfe358cba5" ||
-  _rawStoredPool.toLowerCase() === "0xf0aefa9407a0181390653d99f4a7b9d489884028";
+  _rawStoredPool.toLowerCase() === "0xf0aefa9407a0181390653d99f4a7b9d489884028" ||
+  _rawStoredPool.toLowerCase() === OFFICIAL_HMX_TOKEN_ADDRESS.toLowerCase();
 let poolAddressCache = (!_rawStoredPool || _isLegacyPool) ? OFFICIAL_POOL_ADDRESS : _rawStoredPool;
-if (_isLegacyPool || !_rawStoredPool) {
+if (_isLegacyPool) {
   try { localStorage.setItem("tataswap_pool_addr", poolAddressCache); } catch {}
 }
 const _rawStoredRouter = (localStorage.getItem("tataswap_router_addr") || "").trim();
@@ -224,7 +243,8 @@ const _isStaleRouter =
   _rawStoredRouter.toLowerCase() === "0x5a6d48dea74a24c2673db1a03d5a14524990b056" ||
   _rawStoredRouter.toLowerCase() === "0x17dc53c8808f11e2705a4b73179168f87ed718d2" ||
   _rawStoredRouter.toLowerCase() === OFFICIAL_FACTORY_ADDRESS.toLowerCase() ||
-  _rawStoredRouter.toLowerCase() === "0xf3e14630fd3e2d710091518ebdca57173e054984" ||
+  _rawStoredRouter.toLowerCase() === "0xc5b708faf468ecfb7de380f4ae5db112065ffb7a" ||
+  _rawStoredRouter.toLowerCase() === OFFICIAL_WHMX_ADDRESS.toLowerCase() ||
   _rawStoredRouter.toLowerCase() === "0x6f04da57c7ec4de6627e754c3379e484399505d2";
 let routerAddressCache = (!_rawStoredRouter || _isStaleRouter) ? OFFICIAL_ROUTER_ADDRESS : _rawStoredRouter;
 if (_isStaleRouter || !_rawStoredRouter) {
@@ -244,7 +264,12 @@ function loadAdminFeeOverrides() {
         swapFeePct: Number.isFinite(Number(raw.swapFeePct)) && Number(raw.swapFeePct) >= 0 && Number(raw.swapFeePct) <= 1 ? Number(raw.swapFeePct) : 0.25,
         bridgeFeePct: Number.isFinite(Number(raw.bridgeFeePct)) && Number(raw.bridgeFeePct) >= 0 && Number(raw.bridgeFeePct) <= 5 ? Number(raw.bridgeFeePct) : 0.10,
         bridgeFeeCustomized: Boolean(raw.bridgeFeeCustomized),
-        feeReceiver: /^0x[a-fA-F0-9]{40}$/.test(String(raw.feeReceiver || "").trim()) ? String(raw.feeReceiver).trim() : OFFICIAL_FEE_RECEIVER
+        feeReceiver: (() => {
+          const cached = String(raw.feeReceiver || "").trim();
+          if (!/^0x[a-fA-F0-9]{40}$/.test(cached)) return OFFICIAL_FEE_RECEIVER;
+          if (cached.toLowerCase() === OFFICIAL_OWNER_WALLET.toLowerCase()) return OFFICIAL_FEE_RECEIVER;
+          return cached;
+        })()
       };
     }
   } catch {}
@@ -641,7 +666,7 @@ async function syncFromBackend() {
       }
       if (cfg?.factoryAddress) {
         const storedF = (localStorage.getItem("tataswap_factory_addr") || "").trim().toLowerCase();
-        if (!storedF || storedF === "0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb" || storedF === "0xf3e14630fd3e2d710091518ebdca57173e054984") {
+        if (!storedF || storedF === "0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb" || storedF === "0x4c63018cfad35142a42a857ee79ed9151ded019a" || storedF === OFFICIAL_WHMX_ADDRESS.toLowerCase()) {
           factoryAddressCache = cfg.factoryAddress;
           localStorage.setItem("tataswap_factory_addr", cfg.factoryAddress);
         }
@@ -651,7 +676,7 @@ async function syncFromBackend() {
       }
       if (cfg?.contracts?.router) {
         const storedR = (localStorage.getItem("tataswap_router_addr") || "").trim().toLowerCase();
-        if (!storedR || storedR === "0xc621b4d0456e83a9a89541b366d0cdbcde35a2ee" || storedR === "0x5a6d48dea74a24c2673db1a03d5a14524990b056" || storedR === "0x17dc53c8808f11e2705a4b73179168f87ed718d2") {
+        if (!storedR || storedR === "0xc621b4d0456e83a9a89541b366d0cdbcde35a2ee" || storedR === "0x5a6d48dea74a24c2673db1a03d5a14524990b056" || storedR === "0x17dc53c8808f11e2705a4b73179168f87ed718d2" || storedR === "0xc5b708faf468ecfb7de380f4ae5db112065ffb7a") {
           routerAddressCache = cfg.contracts.router;
           localStorage.setItem("tataswap_router_addr", cfg.contracts.router);
         }
@@ -2549,18 +2574,19 @@ function getContractConfig() {
     routerLow === "0xafde735ca2943a7f6bd46bf751332c5ef508b381" ||
     routerLow === "0x5a6d48dea74a24c2673db1a03d5a14524990b056" ||
     routerLow === "0x17dc53c8808f11e2705a4b73179168f87ed718d2" ||
-    routerLow === "0xf3e14630fd3e2d710091518ebdca57173e054984" ||
+    routerLow === "0xc5b708faf468ecfb7de380f4ae5db112065ffb7a" ||
+    routerLow === OFFICIAL_WHMX_ADDRESS.toLowerCase() ||
     routerLow === OFFICIAL_FACTORY_ADDRESS.toLowerCase() ||
     routerLow === "0x6f04da57c7ec4de6627e754c3379e484399505d2";
   const safeRouter = isBadRouter ? (routerAddressCache || OFFICIAL_ROUTER_ADDRESS) : storedRouter;
   const storedPool = (localStorage.getItem("tataswap_pool_addr") || "").trim();
   const poolLow = storedPool.toLowerCase();
-  const safePool = (!storedPool || poolLow === "0xc1b48aa32ba8e5fe1754aafc871475dfe358cba5" || poolLow === "0xf0aefa9407a0181390653d99f4a7b9d489884028")
+  const safePool = (!storedPool || poolLow === "0xc1b48aa32ba8e5fe1754aafc871475dfe358cba5" || poolLow === "0xf0aefa9407a0181390653d99f4a7b9d489884028" || poolLow === OFFICIAL_HMX_TOKEN_ADDRESS.toLowerCase())
     ? (poolAddressCache || OFFICIAL_POOL_ADDRESS)
     : storedPool;
   const storedFactory = (localStorage.getItem("tataswap_factory_addr") || "").trim();
   const factoryLow = storedFactory.toLowerCase();
-  const safeFactory = (!storedFactory || factoryLow === "0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb" || factoryLow === "0xf3e14630fd3e2d710091518ebdca57173e054984")
+  const safeFactory = (!storedFactory || factoryLow === "0xc621b4d0456e83a9a89541b366d0cdbcde35a2eb" || factoryLow === "0x4c63018cfad35142a42a857ee79ed9151ded019a" || factoryLow === OFFICIAL_WHMX_ADDRESS.toLowerCase())
     ? (factoryAddressCache || OFFICIAL_FACTORY_ADDRESS)
     : storedFactory;
   const storedWhmx = (localStorage.getItem("tataswap_whmx_addr") || localStorage.getItem("tataswap_wtata_addr") || "").trim();
@@ -3585,11 +3611,12 @@ async function scanPublicOnChainPools(force = false) {
       const net = NETWORKS[activeNetKey];
       const scanned = (await Promise.all(
         Array.from(poolMap.values()).map(async ({ poolAddr, factoryAddr }) => {
-          const [resHex, t0Hex, t1Hex, feeHex] = await Promise.all([
+          const [resHex, t0Hex, t1Hex, feeHex, symHex] = await Promise.all([
             rpcRequest("eth_call", [{ to: poolAddr, data: "0x0902f1ac" }, "latest"]).catch(() => "0x"),
             rpcRequest("eth_call", [{ to: poolAddr, data: "0x0dfe1681" }, "latest"]).catch(() => "0x"),
             rpcRequest("eth_call", [{ to: poolAddr, data: "0xd21220a7" }, "latest"]).catch(() => "0x"),
-            rpcRequest("eth_call", [{ to: poolAddr, data: "0x72f5d98a" }, "latest"]).catch(() => "0x")
+            rpcRequest("eth_call", [{ to: poolAddr, data: "0x72f5d98a" }, "latest"]).catch(() => "0x"),
+            rpcRequest("eth_call", [{ to: poolAddr, data: "0x95d89b41" }, "latest"]).catch(() => "0x")
           ]);
           const token0 = t0Hex && t0Hex.length >= 66 ? ("0x" + t0Hex.slice(-40)) : "";
           const token1 = t1Hex && t1Hex.length >= 66 ? ("0x" + t1Hex.slice(-40)) : "";
@@ -3598,6 +3625,7 @@ async function scanPublicOnChainPools(force = false) {
           const reserve0 = cleanRes.length >= 64 ? BigInt("0x" + cleanRes.slice(0, 64)) : 0n;
           const reserve1 = cleanRes.length >= 128 ? BigInt("0x" + cleanRes.slice(64, 128)) : 0n;
           const feeTierPpm = feeHex && feeHex !== "0x" ? (Number(BigInt(feeHex)) || 3000) : 3000;
+          const hasModernLp = Boolean(symHex && symHex !== "0x" && decodeStr(symHex));
           const [meta0, meta1] = await Promise.all([resolvePoolTokenMeta(token0), resolvePoolTokenMeta(token1)]);
           return {
             networkKey: activeNetKey,
@@ -3613,7 +3641,9 @@ async function scanPublicOnChainPools(force = false) {
             isFullRange: true,
             txHash: poolAddr,
             explorerUrl: `${net?.explorer || "https://explorerhimex.duckdns.org"}/address/${poolAddr}`,
-            isOnChain: true
+            isOnChain: true,
+            hasModernLp,
+            isLegacyPool: !hasModernLp
           };
         })
       )).filter(Boolean);
@@ -3654,15 +3684,20 @@ function renderOnChainPools() {
     const labelA = escapeHtml(p.symA || "TokenA");
     const labelB = escapeHtml(p.symB || "TokenB");
     const shortId = escapeHtml(p.poolAddr || p.txHash || "");
+    const statusBadge = p.isOnChain
+      ? (p.isLegacyPool
+        ? ' <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-[10px] text-amber-300">Legacy (Withdraw Locked)</span>'
+        : ' <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-[10px] text-emerald-300">V2 Withdrawable</span>')
+      : "";
     const actionBtns = p.token0 && p.token1 ? `
       <div class="flex gap-1.5 mt-1.5">
-        <button type="button" onclick="selectLiquidityPosition('${escapeHtml(p.token0)}', '${escapeHtml(p.token1)}', ${Math.round((Number(p.feeTier) || 0.3) * 10000)}, 'add-liq', '${escapeHtml(p.poolAddr || "")}')" class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[10px] font-bold">+ Add</button>
-        <button type="button" onclick="selectLiquidityPosition('${escapeHtml(p.token0)}', '${escapeHtml(p.token1)}', ${Math.round((Number(p.feeTier) || 0.3) * 10000)}, 'remove-liq', '${escapeHtml(p.poolAddr || "")}')" class="px-2 py-0.5 rounded bg-red-600/20 text-red-300 text-[10px] font-bold">Withdraw</button>
+        <button type="button" onclick="selectLiquidityPosition('${escapeHtml(p.token0)}', '${escapeHtml(p.token1)}', ${Math.round((Number(p.feeTier) || 0.3) * 10000)}, 'add-liq', '${escapeHtml(p.poolAddr || "")}')" class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[10px] font-bold">+ Add New</button>
+        <button type="button" onclick="selectLiquidityPosition('${escapeHtml(p.token0)}', '${escapeHtml(p.token1)}', ${Math.round((Number(p.feeTier) || 0.3) * 10000)}, 'remove-liq', '${escapeHtml(p.poolAddr || "")}')" class="px-2 py-0.5 rounded ${p.isLegacyPool ? "bg-amber-500/20 text-amber-300" : "bg-red-600/20 text-red-300"} text-[10px] font-bold">${p.isLegacyPool ? "Inspect" : "Withdraw"}</button>
       </div>` : "";
     return `
     <div class="p-3.5 rounded-xl bg-[#0d111a] border border-gray-800 flex items-center justify-between gap-2">
       <div>
-        <div class="text-sm font-extrabold text-white">${labelA} / ${labelB} <span class="ml-1 px-1.5 py-0.5 rounded bg-[#141b29] text-[10px] text-gray-300">${p.feeTier}%</span>${p.hookAddress ? ' <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-[10px] text-emerald-400">Hooked</span>' : ""}${p.isOnChain ? ' <span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-[10px] text-cyan-300">Live RPC</span>' : ""}</div>
+        <div class="text-sm font-extrabold text-white">${labelA} / ${labelB} <span class="ml-1 px-1.5 py-0.5 rounded bg-[#141b29] text-[10px] text-gray-300">${p.feeTier}%</span>${p.hookAddress ? ' <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-[10px] text-emerald-400">Hooked</span>' : ""}${p.isOnChain ? ' <span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-[10px] text-cyan-300">Live RPC</span>' : ""}${statusBadge}</div>
         <div class="text-[11px] text-gray-400">${p.isFullRange ? "Full range" : `Range ${p.minPrice || "0"} – ${p.maxPrice || "∞"}`} • Reserves: ${escapeHtml(String(p.amountA))} ${labelA} + ${escapeHtml(String(p.amountB))} ${labelB}</div>
         ${actionBtns}
       </div>
@@ -4324,9 +4359,17 @@ function getCandidateFactoriesForScan(primaryFactoryAddr) {
   return out;
 }
 
-async function findPoolAcrossFactories(primaryFactoryAddr, addrA, addrB, preferredFeePpm = 3000, preferredPoolAddr = "") {
+async function findPoolAcrossFactories(
+  primaryFactoryAddr,
+  addrA,
+  addrB,
+  preferredFeePpm = 3000,
+  preferredPoolAddr = "",
+  preferActiveFactoryOnly = false
+) {
   const a = String(addrA || "").toLowerCase();
   const b = String(addrB || "").toLowerCase();
+  const primaryLow = String(primaryFactoryAddr || "").toLowerCase();
   const isPairMatch = (p) => {
     const t0 = String(p.token0 || "").toLowerCase();
     const t1 = String(p.token1 || "").toLowerCase();
@@ -4335,16 +4378,42 @@ async function findPoolAcrossFactories(primaryFactoryAddr, addrA, addrB, preferr
   const cachedExact = preferredPoolAddr
     ? (userLiquidityCache.positions || []).find((p) => p.poolAddr.toLowerCase() === preferredPoolAddr.toLowerCase() && isPairMatch(p))
     : null;
-  if (cachedExact?.poolAddr) {
-    return { poolAddr: cachedExact.poolAddr, feeTierPpm: cachedExact.feeTierPpm, factoryAddr: primaryFactoryAddr };
-  }
-  const cachedPair = (userLiquidityCache.positions || []).find((p) => isPairMatch(p) && p.feeTierPpm === preferredFeePpm)
-    || (userLiquidityCache.positions || []).find((p) => isPairMatch(p));
-  if (cachedPair?.poolAddr) {
-    return { poolAddr: cachedPair.poolAddr, feeTierPpm: cachedPair.feeTierPpm, factoryAddr: primaryFactoryAddr };
+  if (cachedExact?.poolAddr && (!preferActiveFactoryOnly || String(cachedExact.factoryAddr || "").toLowerCase() === primaryLow)) {
+    return {
+      poolAddr: cachedExact.poolAddr,
+      feeTierPpm: cachedExact.feeTierPpm,
+      factoryAddr: cachedExact.factoryAddr || primaryFactoryAddr
+    };
   }
 
-  const factories = getCandidateFactoriesForScan(primaryFactoryAddr);
+  const positions = userLiquidityCache.positions || [];
+  const cachedPrimary =
+    positions.find((p) => isPairMatch(p) && String(p.factoryAddr || "").toLowerCase() === primaryLow && p.feeTierPpm === preferredFeePpm)
+    || positions.find((p) => isPairMatch(p) && String(p.factoryAddr || "").toLowerCase() === primaryLow);
+  if (cachedPrimary?.poolAddr) {
+    return {
+      poolAddr: cachedPrimary.poolAddr,
+      feeTierPpm: cachedPrimary.feeTierPpm,
+      factoryAddr: cachedPrimary.factoryAddr || primaryFactoryAddr
+    };
+  }
+
+  if (!preferActiveFactoryOnly) {
+    const cachedFallback =
+      positions.find((p) => isPairMatch(p) && p.feeTierPpm === preferredFeePpm)
+      || positions.find((p) => isPairMatch(p));
+    if (cachedFallback?.poolAddr) {
+      return {
+        poolAddr: cachedFallback.poolAddr,
+        feeTierPpm: cachedFallback.feeTierPpm,
+        factoryAddr: cachedFallback.factoryAddr || primaryFactoryAddr
+      };
+    }
+  }
+
+  const factories = preferActiveFactoryOnly
+    ? [primaryFactoryAddr].filter((f) => /^0x[a-fA-F0-9]{40}$/.test(String(f || "").trim()))
+    : getCandidateFactoriesForScan(primaryFactoryAddr);
   for (const fac of factories) {
     const resolvedFee = await resolvePoolFeeTierOnChain(fac, addrA, addrB, preferredFeePpm);
     const getPoolData =
@@ -4404,25 +4473,28 @@ async function scanOnChainUserLiquidityPositions(force = false) {
             indices.map(async (i) => {
               const data = "0x41d1de97" + padHex32(i.toString(16));
               const hex = await rpcRequest("eth_call", [{ to: fac, data }, "latest"]).catch(() => "0x");
-              return hex && hex.length >= 66 ? ("0x" + hex.slice(-40)) : "";
+              const poolAddr = hex && hex.length >= 66 ? ("0x" + hex.slice(-40)) : "";
+              return poolAddr ? { poolAddr, factoryAddr: fac } : null;
             })
           );
         })
       );
 
       const poolSet = new Map();
-      const addCandidatePool = (addr) => {
+      const addCandidatePool = (addr, fac = "") => {
         const clean = String(addr || "").trim();
         const low = clean.toLowerCase();
         if (/^0x[a-f0-9]{40}$/.test(low) && !/^0x0{40}$/.test(low) && !poolSet.has(low)) {
-          poolSet.set(low, clean);
+          poolSet.set(low, { poolAddr: clean, factoryAddr: fac });
         }
       };
       for (const arr of factoryPoolArrays) {
-        for (const p of arr) addCandidatePool(p);
+        for (const item of arr) {
+          if (item?.poolAddr) addCandidatePool(item.poolAddr, item.factoryAddr || "");
+        }
       }
       if (activeNetKey === "himex") {
-        for (const p of KNOWN_HIMEX_POOL_FALLBACKS) addCandidatePool(p);
+        for (const p of KNOWN_HIMEX_POOL_FALLBACKS) addCandidatePool(p, "");
       }
       const validPools = Array.from(poolSet.values());
 
@@ -4433,21 +4505,23 @@ async function scanOnChainUserLiquidityPositions(force = false) {
       }
 
       const lpBalances = await Promise.all(
-        validPools.map(async (poolAddr) => {
+        validPools.map(async ({ poolAddr, factoryAddr: scannedFac }) => {
           const lp = await fetchErc20BalanceRaw(poolAddr, walletAddress).catch(() => 0n);
-          return { poolAddr, userLp: BigInt(lp || 0n) };
+          return { poolAddr, factoryAddr: scannedFac, userLp: BigInt(lp || 0n) };
         })
       );
 
       const activeEntries = lpBalances.filter(x => x.userLp > 0n);
       const positions = (await Promise.all(
-        activeEntries.map(async ({ poolAddr, userLp }) => {
-          const [resHex, t0Hex, t1Hex, tsHex, feeHex] = await Promise.all([
+        activeEntries.map(async ({ poolAddr, factoryAddr: scannedFac, userLp }) => {
+          const [resHex, t0Hex, t1Hex, tsHex, feeHex, symHex, poolFacHex] = await Promise.all([
             rpcRequest("eth_call", [{ to: poolAddr, data: "0x0902f1ac" }, "latest"]).catch(() => "0x"),
             rpcRequest("eth_call", [{ to: poolAddr, data: "0x0dfe1681" }, "latest"]).catch(() => "0x"),
             rpcRequest("eth_call", [{ to: poolAddr, data: "0xd21220a7" }, "latest"]).catch(() => "0x"),
             rpcRequest("eth_call", [{ to: poolAddr, data: "0x18160ddd" }, "latest"]).catch(() => "0x"),
-            rpcRequest("eth_call", [{ to: poolAddr, data: "0x72f5d98a" }, "latest"]).catch(() => "0x")
+            rpcRequest("eth_call", [{ to: poolAddr, data: "0x72f5d98a" }, "latest"]).catch(() => "0x"),
+            rpcRequest("eth_call", [{ to: poolAddr, data: "0x95d89b41" }, "latest"]).catch(() => "0x"),
+            rpcRequest("eth_call", [{ to: poolAddr, data: "0xc45a0155" }, "latest"]).catch(() => "0x")
           ]);
           const cleanRes = (resHex || "0x").replace(/^0x/, "");
           const reserve0 = cleanRes.length >= 64 ? BigInt("0x" + cleanRes.slice(0, 64)) : 0n;
@@ -4456,6 +4530,8 @@ async function scanOnChainUserLiquidityPositions(force = false) {
           const token1 = t1Hex && t1Hex.length >= 66 ? ("0x" + t1Hex.slice(-40)) : "";
           const totalSupply = tsHex && tsHex !== "0x" ? BigInt(tsHex) : 0n;
           const feeTierPpm = feeHex && feeHex !== "0x" ? (Number(BigInt(feeHex)) || 3000) : 3000;
+          const poolFacAddr = poolFacHex && poolFacHex.length >= 66 ? ("0x" + poolFacHex.slice(-40)) : scannedFac;
+          const hasModernLp = Boolean(symHex && symHex !== "0x" && decodeStr(symHex));
 
           if (!token0 || !token1 || totalSupply <= 0n) return null;
           const userAmt0 = (userLp * reserve0) / totalSupply;
@@ -4472,6 +4548,9 @@ async function scanOnChainUserLiquidityPositions(force = false) {
 
           return {
             poolAddr,
+            factoryAddr: poolFacAddr,
+            hasModernLp,
+            isLegacyPool: !hasModernLp,
             token0,
             token1,
             sym0: meta0.shortSym,
@@ -4540,34 +4619,37 @@ function renderAllUserLiquidityLists() {
       const safeA = escapeHtml(p.token0);
       const safeB = escapeHtml(p.token1);
       const safePool = escapeHtml(p.poolAddr);
+      const poolStatusBadge = p.isLegacyPool
+        ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-bold">Legacy Locked</span>`
+        : `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-bold">V2 Withdrawable</span>`;
 
       if (mode === "remove") {
         return `
-          <button type="button" onclick="selectLiquidityPosition('${safeA}', '${safeB}', ${p.feeTierPpm}, 'remove-liq', '${safePool}')" class="w-full text-left p-2.5 rounded-xl bg-[#0d111a] hover:bg-[#141c2c] border border-cyan-500/30 transition space-y-1">
+          <button type="button" onclick="selectLiquidityPosition('${safeA}', '${safeB}', ${p.feeTierPpm}, 'remove-liq', '${safePool}')" class="w-full text-left p-2.5 rounded-xl bg-[#0d111a] hover:bg-[#141c2c] border ${p.isLegacyPool ? "border-amber-500/35" : "border-cyan-500/30"} transition space-y-1">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-extrabold text-white">${escapeHtml(p.sym0)} / ${escapeHtml(p.sym1)} <span class="text-[10px] text-cyan-300 font-bold">(${feePctLabel}%)</span></span>
+              <span class="font-extrabold text-white">${escapeHtml(p.sym0)} / ${escapeHtml(p.sym1)} <span class="text-[10px] text-cyan-300 font-bold">(${feePctLabel}%)</span> ${poolStatusBadge}</span>
               <span class="text-[10px] font-bold text-yellow-400">${lpStr} HMX-LP (${p.sharePct.toFixed(2)}%)</span>
             </div>
             <div class="flex items-center justify-between text-[11px]">
               <span class="text-emerald-400 font-bold">Added: ${amt0Str} ${escapeHtml(p.sym0)} + ${amt1Str} ${escapeHtml(p.sym1)}${usdBadge}</span>
-              <span class="text-cyan-300 font-bold shrink-0">Select &rarr;</span>
+              <span class="${p.isLegacyPool ? "text-amber-300" : "text-cyan-300"} font-bold shrink-0">${p.isLegacyPool ? "Inspect" : "Select"} &rarr;</span>
             </div>
           </button>
         `;
       }
 
       return `
-        <div class="p-2.5 rounded-xl bg-[#0d111a] border border-cyan-500/30 space-y-1.5">
+        <div class="p-2.5 rounded-xl bg-[#0d111a] border ${p.isLegacyPool ? "border-amber-500/35" : "border-cyan-500/30"} space-y-1.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-extrabold text-white">${escapeHtml(p.sym0)} / ${escapeHtml(p.sym1)} <span class="text-[10px] text-cyan-300 font-bold">(${feePctLabel}%)</span></span>
+            <span class="font-extrabold text-white">${escapeHtml(p.sym0)} / ${escapeHtml(p.sym1)} <span class="text-[10px] text-cyan-300 font-bold">(${feePctLabel}%)</span> ${poolStatusBadge}</span>
             <span class="text-[10px] font-mono text-gray-400">${p.poolAddr.slice(0, 6)}...${p.poolAddr.slice(-4)}</span>
           </div>
           <div class="text-[11px] font-bold text-emerald-400">Added: ${amt0Str} ${escapeHtml(p.sym0)} + ${amt1Str} ${escapeHtml(p.sym1)}${usdBadge}</div>
           <div class="flex items-center justify-between gap-2 text-[10px] text-gray-400">
             <span>LP: <b class="text-yellow-400">${lpStr} HMX-LP</b> (${p.sharePct.toFixed(2)}% share)</span>
             <div class="flex gap-1.5 shrink-0">
-              <button type="button" onclick="selectLiquidityPosition('${safeA}', '${safeB}', ${p.feeTierPpm}, 'add-liq', '${safePool}')" class="px-2 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 font-bold">+ Add</button>
-              <button type="button" onclick="selectLiquidityPosition('${safeA}', '${safeB}', ${p.feeTierPpm}, 'remove-liq', '${safePool}')" class="px-2 py-0.5 rounded bg-red-600/20 hover:bg-red-600/30 text-red-300 font-bold">Withdraw</button>
+              <button type="button" onclick="selectLiquidityPosition('${safeA}', '${safeB}', ${p.feeTierPpm}, 'add-liq', '${safePool}')" class="px-2 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 font-bold">+ Add New</button>
+              <button type="button" onclick="selectLiquidityPosition('${safeA}', '${safeB}', ${p.feeTierPpm}, 'remove-liq', '${safePool}')" class="px-2 py-0.5 rounded ${p.isLegacyPool ? "bg-amber-500/20 hover:bg-amber-500/30 text-amber-300" : "bg-red-600/20 hover:bg-red-600/30 text-red-300"} font-bold">${p.isLegacyPool ? "Inspect" : "Withdraw"}</button>
             </div>
           </div>
         </div>
@@ -4666,6 +4748,7 @@ function openRemoveLiqForSelection() {
   const symA = document.getElementById("addLiqTokenA")?.value || "NATIVE_HMX";
   const symB = document.getElementById("addLiqTokenB")?.value || "USDT";
   const feeVal = document.getElementById("addLiqFeeTier")?.value || "0.3";
+  selectedLiquidityPoolOverride = "";
   const remA = document.getElementById("remLiqTokenA");
   const remB = document.getElementById("remLiqTokenB");
   const remF = document.getElementById("remLiqFeeTier");
@@ -4673,6 +4756,16 @@ function openRemoveLiqForSelection() {
   if (remB) remB.value = symB;
   if (remF && [...remF.options].some(o => o.value === feeVal)) remF.value = feeVal;
   openPage("remove-liq");
+}
+
+function onRemLiqSelectionChanged() {
+  selectedLiquidityPoolOverride = "";
+  refreshRemoveLiqPoolInfo(false);
+}
+
+function onAddLiqSelectionChanged() {
+  selectedLiquidityPoolOverride = "";
+  updateAddLiqBalanceLabels();
 }
 
 async function refreshAddLiqSelectedPosition(force = false) {
@@ -4720,7 +4813,7 @@ async function refreshAddLiqSelectedPosition(force = false) {
       return;
     }
 
-    const found = await findPoolAcrossFactories(validFactoryAddr, addrA, addrB, selectedFeePpm, selectedLiquidityPoolOverride);
+    const found = await findPoolAcrossFactories(validFactoryAddr, addrA, addrB, selectedFeePpm, "", true);
     const resolvedFeePpm = found.feeTierPpm;
     if (feeSelect && resolvedFeePpm !== selectedFeePpm) {
       const targetVal = String(resolvedFeePpm / 10000);
@@ -4729,9 +4822,9 @@ async function refreshAddLiqSelectedPosition(force = false) {
     const poolAddr = found.poolAddr;
 
     if (!poolAddr || /^0x0{40}$/i.test(poolAddr)) {
-      poolEl.innerText = "Not created yet";
+      poolEl.innerText = "Not created on V2 Factory yet (Supply deploys V2 pool)";
       resEl.innerText = "0 + 0";
-      addedEl.innerText = "0 (No pool)";
+      addedEl.innerText = "0 (New V2 Pool)";
       lpEl.innerText = "0 HMX-LP (0%)";
       if (withdrawRow) withdrawRow.classList.add("hidden");
       return;
@@ -4757,8 +4850,8 @@ async function refreshAddLiqSelectedPosition(force = false) {
     const resB = aIsZero ? reserve1 : reserve0;
     const decA = tokA?.decimals || 18;
     const decB = tokB?.decimals || 18;
-    const shortA = getTokenShortSymbol(symA);
-    const shortB = getTokenShortSymbol(symB);
+    const shortA = getPairTokenShortSymbol(symA, symB);
+    const shortB = getPairTokenShortSymbol(symB, symA);
 
     resEl.innerText = `${formatWeiToDecimal(resA, decA, 4)} ${shortA} + ${formatWeiToDecimal(resB, decB, 4)} ${shortB}`;
 
@@ -4798,6 +4891,7 @@ async function refreshAddLiqSelectedPosition(force = false) {
 
 let remLiqState = {
   poolAddr: "",
+  factoryAddr: "",
   token0: "",
   token1: "",
   reserve0: 0n,
@@ -4848,10 +4942,12 @@ function updateRemoveLiqPreview() {
   if (!outEl) return;
   const pct = BigInt(parseInt(document.getElementById("remLiqPct")?.value || "50", 10) || 50);
   const s = remLiqState;
+  const shortA = getPairTokenShortSymbol(s.symA, s.symB);
+  const shortB = getPairTokenShortSymbol(s.symB, s.symA);
   if (!s.poolAddr || /^0x0{40}$/i.test(s.poolAddr) || s.userLp <= 0n || s.totalSupply <= 0n) {
     outEl.innerText = "--";
     if (addedEl) {
-      addedEl.innerText = walletAddress ? `0 ${getTokenShortSymbol(s.symA)} + 0 ${getTokenShortSymbol(s.symB)}` : "Connect wallet";
+      addedEl.innerText = walletAddress ? `0 ${shortA} + 0 ${shortB}` : "Connect wallet";
     }
     return;
   }
@@ -4859,8 +4955,6 @@ function updateRemoveLiqPreview() {
   const aIsZero = s.addrA && s.token0 && s.addrA.toLowerCase() === s.token0.toLowerCase();
   const decA = s.tokA?.decimals || 18;
   const decB = s.tokB?.decimals || 18;
-  const shortA = getTokenShortSymbol(s.symA);
-  const shortB = getTokenShortSymbol(s.symB);
   const priceA = PRICES[s.symA] ?? s.tokA?.price ?? 0;
   const priceB = PRICES[s.symB] ?? s.tokB?.price ?? 0;
 
@@ -4886,6 +4980,20 @@ function updateRemoveLiqPreview() {
   outEl.innerText = `~${formatWeiToDecimal(estA, decA, 4)} ${shortA} + ${formatWeiToDecimal(estB, decB, 4)} ${shortB}${estUsdTxt}`;
 }
 
+function updateRemoveLiqButtonState(isLegacyLocked) {
+  const submitBtn = document.getElementById("remLiqSubmitBtn");
+  if (!submitBtn) return;
+  if (isLegacyLocked) {
+    submitBtn.disabled = true;
+    submitBtn.innerText = "Legacy Pool Locked (Withdraw Unsupported)";
+    submitBtn.className = "w-full py-3 rounded-xl bg-gray-800 border border-amber-500/40 text-amber-300 font-extrabold text-sm cursor-not-allowed";
+  } else {
+    submitBtn.disabled = false;
+    submitBtn.innerText = "Withdraw Liquidity";
+    submitBtn.className = "w-full py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-sm";
+  }
+}
+
 async function refreshRemoveLiqPoolInfo(force = false) {
   const poolEl = document.getElementById("remLiqPoolAddrLabel");
   const reservesEl = document.getElementById("remLiqTotalReservesLabel");
@@ -4899,6 +5007,7 @@ async function refreshRemoveLiqPoolInfo(force = false) {
   const selectedFeePpm = Math.max(1, Math.min(100000, Math.round(feePct * 10000)));
   const cfg = getContractConfig();
   if (notice) notice.classList.add("hidden");
+  updateRemoveLiqButtonState(false);
 
   if (walletAddress) {
     scanOnChainUserLiquidityPositions(force).catch(() => {});
@@ -4908,6 +5017,7 @@ async function refreshRemoveLiqPoolInfo(force = false) {
 
   remLiqState = {
     poolAddr: "",
+    factoryAddr: "",
     token0: "",
     token1: "",
     reserve0: 0n,
@@ -4953,6 +5063,7 @@ async function refreshRemoveLiqPoolInfo(force = false) {
     const found = await findPoolAcrossFactories(validFactoryAddr, addrA, addrB, selectedFeePpm, selectedLiquidityPoolOverride);
     const resolvedFeePpm = found.feeTierPpm;
     remLiqState.feeTierPpm = resolvedFeePpm;
+    remLiqState.factoryAddr = found.factoryAddr || validFactoryAddr;
     if (feeSelect && resolvedFeePpm !== selectedFeePpm) {
       const targetVal = String(resolvedFeePpm / 10000);
       if ([...feeSelect.options].some(o => o.value === targetVal)) {
@@ -4973,13 +5084,14 @@ async function refreshRemoveLiqPoolInfo(force = false) {
     remLiqState.poolAddr = poolAddr;
     if (poolEl) poolEl.innerText = `${poolAddr.slice(0, 8)}...${poolAddr.slice(-6)}`;
 
-    const [resHex, t0Hex, t1Hex, tsHex, lpHex, symHex] = await Promise.all([
+    const [resHex, t0Hex, t1Hex, tsHex, lpHex, symHex, poolFacHex] = await Promise.all([
       rpcRequest("eth_call", [{ to: poolAddr, data: "0x0902f1ac" }, "latest"]).catch(() => "0x"),
       rpcRequest("eth_call", [{ to: poolAddr, data: "0x0dfe1681" }, "latest"]).catch(() => "0x"),
       rpcRequest("eth_call", [{ to: poolAddr, data: "0xd21220a7" }, "latest"]).catch(() => "0x"),
       rpcRequest("eth_call", [{ to: poolAddr, data: "0x18160ddd" }, "latest"]).catch(() => "0x"),
       walletAddress ? fetchErc20BalanceRaw(poolAddr, walletAddress).catch(() => 0n) : Promise.resolve(0n),
-      rpcRequest("eth_call", [{ to: poolAddr, data: "0x95d89b41" }, "latest"]).catch(() => "0x")
+      rpcRequest("eth_call", [{ to: poolAddr, data: "0x95d89b41" }, "latest"]).catch(() => "0x"),
+      rpcRequest("eth_call", [{ to: poolAddr, data: "0xc45a0155" }, "latest"]).catch(() => "0x")
     ]);
 
     const cleanRes = (resHex || "0x").replace(/^0x/, "");
@@ -4990,6 +5102,7 @@ async function refreshRemoveLiqPoolInfo(force = false) {
     if (t0Hex && t0Hex.length >= 66) remLiqState.token0 = "0x" + t0Hex.slice(-40);
     if (t1Hex && t1Hex.length >= 66) remLiqState.token1 = "0x" + t1Hex.slice(-40);
     if (tsHex && tsHex !== "0x") remLiqState.totalSupply = BigInt(tsHex);
+    if (poolFacHex && poolFacHex.length >= 66) remLiqState.factoryAddr = "0x" + poolFacHex.slice(-40);
     remLiqState.userLp = BigInt(lpHex || 0n);
 
     const hasModernLp = Boolean(symHex && symHex !== "0x" && decodeStr(symHex));
@@ -5001,8 +5114,8 @@ async function refreshRemoveLiqPoolInfo(force = false) {
     const resB = aIsZero ? remLiqState.reserve1 : remLiqState.reserve0;
     const decA = remLiqState.tokA?.decimals || 18;
     const decB = remLiqState.tokB?.decimals || 18;
-    const shortA = getTokenShortSymbol(symA);
-    const shortB = getTokenShortSymbol(symB);
+    const shortA = getPairTokenShortSymbol(symA, symB);
+    const shortB = getPairTokenShortSymbol(symB, symA);
     if (reservesEl) {
       reservesEl.innerText = `${formatWeiToDecimal(resA, decA, 4)} ${shortA} + ${formatWeiToDecimal(resB, decB, 4)} ${shortB}`;
     }
@@ -5018,9 +5131,19 @@ async function refreshRemoveLiqPoolInfo(force = false) {
     }
     updateRemoveLiqPreview();
 
-    if (notice && !hasModernLp && remLiqState.userLp > 0n) {
-      notice.innerHTML = `<span class="text-amber-300">Note: This pool was deployed with the legacy <b>HimexSwapPool</b> contract without LP transfer/<code>burnLiquidity</code>. Redeploy updated <b>HimexSwapFactory</b> + <b>HimexSwapRouter</b> to enable withdrawals on new pools.</span>`;
-      notice.classList.remove("hidden");
+    if (!hasModernLp && remLiqState.userLp > 0n) {
+      updateRemoveLiqButtonState(true);
+      const oldFacShort = remLiqState.factoryAddr
+        ? `${remLiqState.factoryAddr.slice(0, 6)}...${remLiqState.factoryAddr.slice(-4)}`
+        : "0xf3E1...4984";
+      const newFacShort = `${validFactoryAddr.slice(0, 6)}...${validFactoryAddr.slice(-4)}`;
+      if (notice) {
+        notice.innerHTML = `<div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 text-amber-200 text-left space-y-1.5">
+          <div><b>Legacy Pool Locked:</b> Pool <span class="font-mono">${escapeHtml(poolAddr.slice(0, 8))}...${escapeHtml(poolAddr.slice(-4))}</span> (old Factory <span class="font-mono">${escapeHtml(oldFacShort)}</span>) was deployed with immutable bytecode that has no LP <code>transfer</code> or <code>burnLiquidity</code>, so LP tokens cannot be withdrawn from this old contract on-chain.</div>
+          <div class="text-cyan-200"><b>Fixed Contracts Active:</b> Your updated Factory (<span class="font-mono">${escapeHtml(newFacShort)}</span>) &amp; Router already support 100% Withdraw Liquidity on any new pool. <button type="button" onclick="openPage('add-liq')" class="underline font-extrabold text-emerald-300">Add Liquidity to New V2 Pool &rarr;</button></div>
+        </div>`;
+        notice.classList.remove("hidden");
+      }
     }
   } catch (err) {
     if (poolEl) poolEl.innerText = "Pool lookup error";
@@ -5065,6 +5188,11 @@ async function submitRemoveLiquidity() {
     }
     if (s.userLp <= 0n) {
       throw new Error("You have 0 LP tokens in this pool to withdraw.");
+    }
+    if (!s.hasBurnLiquidity) {
+      throw new Error(
+        `Pool ${s.poolAddr.slice(0, 10)}... is on legacy Factory ${s.factoryAddr ? s.factoryAddr.slice(0, 10) + "..." : "0xf3E1..."} whose immutable bytecode lacks LP transfer & burnLiquidity. Create/add liquidity on your active V2 Factory (${cfg.factory.slice(0, 10)}...) to enable withdrawals.`
+      );
     }
 
     const pct = BigInt(parseInt(document.getElementById("remLiqPct")?.value || "50", 10) || 50);
@@ -5146,7 +5274,7 @@ async function submitRemoveLiquidity() {
           withdrawTx = rTx;
         } else {
           throw new Error(
-            `Pool ${s.poolAddr.slice(0, 10)}... uses the legacy HimexSwapPool contract (which lacks LP transfer & burnLiquidity). Redeploy updated HimexSwapFactory + HimexSwapRouter from contracts/ to enable Withdraw Liquidity.`
+            `Pool ${s.poolAddr.slice(0, 10)}... uses legacy immutable HimexSwapPool bytecode without LP transfer/burnLiquidity. Create/add liquidity on active V2 Factory (${cfg.factory.slice(0, 10)}...) for withdrawable pools.`
           );
         }
       }
@@ -5178,7 +5306,7 @@ async function submitRemoveLiquidity() {
       notice.classList.remove("hidden");
     }
     saveLocalTx({
-      title: `Remove ${pct}% Liquidity (${getTokenShortSymbol(s.symA)}/${getTokenShortSymbol(s.symB)})`,
+      title: `Remove ${pct}% Liquidity (${getPairTokenShortSymbol(s.symA, s.symB)}/${getPairTokenShortSymbol(s.symB, s.symA)})`,
       subtitle: `${net.name} • ${formatWeiToDecimal(lpToBurn, 18, 4)} HMX-LP`,
       txHash,
       explorerUrl: expUrl

@@ -3,14 +3,14 @@ const { ethers } = require("hardhat");
 
 describe("HIMEX Swap Smart Contracts Suite", function () {
   let owner, user;
-  const OFFICIAL_RECEIVER = "0x3f48248FFE235a5205d1D781fB6c852c71fc1556";
+  const OFFICIAL_RECEIVER = "0xe51a6adc58e6dd37f43875414c15b02d10647738";
   const LISTING_FEE = ethers.parseUnits("5.0", 18); // 5 USDT
 
   beforeEach(async function () {
     [owner, user] = await ethers.getSigners();
   });
 
-  it("Should configure the official DEX fee receiver to 0x3f48248FFE235a5205d1D781fB6c852c71fc1556", async function () {
+  it("Should configure the official DEX fee receiver to 0xe51a6adc58e6dd37f43875414c15b02d10647738", async function () {
     const ListingFee = await ethers.getContractFactory("HimexSwapListingFee");
     const listingFee = await ListingFee.deploy(
       OFFICIAL_RECEIVER,

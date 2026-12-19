@@ -114,7 +114,8 @@ data class LiquidityPool(
     val minPrice: Double? = null,
     val maxPrice: Double? = null,
     val isFullRange: Boolean = true,
-    val isUserDeployed: Boolean = false
+    val isUserDeployed: Boolean = false,
+    val supportsWithdraw: Boolean = true
 )
 
 data class SwapQuote(
@@ -153,13 +154,13 @@ data class DexProtocolStats(
     val activePoolsCount: Int = 24,
     val totalListingFeesCollectedUsdt: Double = 625.0,
     val totalProtocolFeesUsd: Double = 19201.25,
-    val officialFeeReceiverWallet: String = "0x3f48248FFE235a5205d1D781fB6c852c71fc1556",
-    val officialFactoryAddress: String = "0x4c63018CFaD35142a42A857Ee79eD9151ded019A",
-    val officialPoolAddress: String = "0x511351296219cdE1CF143eEc5f5800B0bA193BCE",
-    val officialRouterAddress: String = "0xc5b708fAF468eCFB7De380F4ae5DB112065FfB7a",
-    val officialBridgeVaultAddress: String = "0x4F17341560736050a036384c1D929026f44D5209",
-    val officialListingFeeAddress: String = "0x1745C4791C3cDe6a4573CDAb4f96DB0395fcB1Cf",
-    val officialFeeManagerAddress: String = "0x0c195247697eaD9F1a4c4F523c1806FEAde19101",
+    val officialFeeReceiverWallet: String = "0xe51a6adc58e6dd37f43875414c15b02d10647738",
+    val officialFactoryAddress: String = "0xe27A51b2aA55B8B0b594e858AF15fD2eb651B69c",
+    val officialPoolAddress: String = "",
+    val officialRouterAddress: String = "0x3DE773d8D03930d865303586C4DC922bF35B7456",
+    val officialBridgeVaultAddress: String = "0x1745C4791C3cDe6a4573CDAb4f96DB0395fcB1Cf",
+    val officialListingFeeAddress: String = "0x5CEAFf85a5Ec7dDEA76fF63470db6b45Cb475Bf9",
+    val officialFeeManagerAddress: String = "0x90b54dA138FF24acDB6BB2622174576FCe5054C1",
     val officialListingFeeUsdt: Double = 5.0,
     val officialSwapFeePercent: Double = 0.25,
     val officialBridgeFeePercent: Double = 0.10,
@@ -235,8 +236,8 @@ data class BridgeTransferRecord(
 val SupportedBridgeTokensByChain: Map<String, List<BridgeChainToken>> = mapOf(
     "himex" to listOf(
         BridgeChainToken("HMX", "HIMEX Coin (Native)", null, true, 18),
-        BridgeChainToken("WHMX", "Wrapped HMX (ERC-20)", "0xE5af504d76F0633f1aad461007BD97C3DF234549", false, 18),
-        BridgeChainToken("USDT", "HIMEX USDT", "0xD12d504A354B19EF4ED51F1af7B3D4cba9B13438", false, 18)
+        BridgeChainToken("WHMX", "Wrapped HMX (ERC-20)", "0xf3E14630FD3E2D710091518ebDca57173e054984", false, 18),
+        BridgeChainToken("USDT", "HIMEX USDT", "0x4F17341560736050a036384c1D929026f44D5209", false, 18)
     ),
     "bsc_mainnet" to listOf(
         BridgeChainToken("BNB", "BNB (Native)", null, true, 18),

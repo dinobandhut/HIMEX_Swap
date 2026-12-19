@@ -91,7 +91,7 @@
             </div>
             <div class="card-darker p-4 rounded-xl col-span-2">
               <div class="text-xs text-gray-400">Official DEX Fee Receiver</div>
-              <div class="text-xs font-mono text-cyan-400 font-bold mt-1 break-all">0x3f48248FFE235a5205d1D781fB6c852c71fc1556</div>
+              <div class="text-xs font-mono text-cyan-400 font-bold mt-1 break-all">0xe51a6adc58e6dd37f43875414c15b02d10647738</div>
             </div>
           </div>
         </div>
@@ -258,7 +258,7 @@
           </div>
           <div class="text-xs text-gray-300">
             Official DEX Fee Receiver Wallet:
-            <span class="text-cyan-400 font-mono block select-all font-bold mt-0.5 break-all">0x3f48248FFE235a5205d1D781fB6c852c71fc1556</span>
+            <span class="text-cyan-400 font-mono block select-all font-bold mt-0.5 break-all">0xe51a6adc58e6dd37f43875414c15b02d10647738</span>
           </div>
           <p class="text-[11px] text-gray-400">100% of the listing fee transfers directly to the DEX owner wallet on HIMEX Swap.</p>
         </div>
@@ -296,7 +296,7 @@
 
         <div class="card-darker rounded-xl p-4 space-y-2">
           <div class="text-xs text-gray-400">Official Fee Receiver Wallet</div>
-          <div class="text-sm font-mono font-bold text-cyan-400 select-all break-all">0x3f48248FFE235a5205d1D781fB6c852c71fc1556</div>
+          <div class="text-sm font-mono font-bold text-cyan-400 select-all break-all">0xe51a6adc58e6dd37f43875414c15b02d10647738</div>
           <div class="text-xs text-gray-400 mt-2">Configured Listing Fee: <strong class="text-white">5 USDT</strong></div>
           <div class="text-xs text-gray-400">Supported Networks: <strong class="text-white">BSC Testnet (97), BSC Mainnet (56), Ethereum, Polygon, Arbitrum, Base</strong></div>
           <div class="text-xs text-gray-400">Emergency Protocol Status: <span class="text-emerald-400 font-bold">ACTIVE</span></div>
@@ -312,15 +312,15 @@
 
   <script>
     const BSC_TESTNET_RPC = "https://data-seed-prebsc-1-s1.binance.org:8545";
-    const OFFICIAL_RECEIVER = "0x3f48248FFE235a5205d1D781fB6c852c71fc1556";
+    const OFFICIAL_RECEIVER = "0xe51a6adc58e6dd37f43875414c15b02d10647738";
     let connectedAddress = null;
     let currentChainId = null;
 
     const TOKEN_PRICES = { BNB: 624.50, USDT: 1.00, HMX: 1.45 };
     const EXPLORER_TOKENS = [
       { symbol: "BNB", name: "BNB (Native)", address: "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", price: "$624.50", verified: true },
-      { symbol: "USDT", name: "Tether USD", address: "0xD12d504A354B19EF4ED51F1af7B3D4cba9B13438", price: "$1.00", verified: true },
-      { symbol: "HMX", name: "HIMEX Coin", address: "0x3F6208Bf4649cD73FeC075c6e8d2DE0085f93A5e", price: "$1.45", verified: true }
+      { symbol: "USDT", name: "Tether USD", address: "0x4F17341560736050a036384c1D929026f44D5209", price: "$1.00", verified: true },
+      { symbol: "HMX", name: "HIMEX Coin", address: "0x511351296219cdE1CF143eEc5f5800B0bA193BCE", price: "$1.45", verified: true }
     ];
 
     function switchTab(tabId) {
